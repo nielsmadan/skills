@@ -5,16 +5,20 @@
 A worker executes it without ever having seen the lead's conversation. A calling skill fills
 the Rules and Items sections from its own ledger; the envelope stays as is.
 
+For a dependency member, `Branch` is the dependency checkout's own branch, the `Base` line is
+left out, and each item states the need (the call the lead will make, the behaviour it expects),
+not the change inside the dependency.
+
 ```markdown
 # Batch B-<n>: <one-line theme>
 
 From: <lead session name> · Lead checkout: <absolute path> · Integration branch: <I>
 Worker: <name> · Checkout: <absolute path> · Branch: <branch>
-Transport: <tool or manual relay> · Lead session: <name and ID> · Worker session: <name and ID>
+Chat: group:<chat> (or manual relay) · Lead: @<lead handle> · Worker: @<worker handle>
 Base: <I> must contain <sha>. Run `crew sync` first.
 Check command: <cmd> · Commit convention: <the repo's, e.g. feat/fix/chore, no scopes, no body>
-Approach: <per-item loop | plan | longshot>
-Report: <work folder>/reports/B-<n>.md, then message <lead session name> `report <that path>`
+Approach: <per-item loop | plan | longshot | dependency>
+Report: <work folder>/reports/B-<n>.md, then post `@<lead handle> report <that path>` in the chat
 
 ## Rules
 - If an item's premise does not match the code, stop that item and report it. Do not adapt it.
@@ -54,11 +58,22 @@ Check after rebase: <command> → <summary line>, exit <code>
 <anything needed to verify: a manual step, a test that needs a device, a conflict resolved>
 ```
 
-## Hello (message, not a file)
+## Invite (a message, not a file)
+
+Sent by the lead to a session the user named for the crew, by callboard dm when it has a handle:
 
 ```
-crew hello from <name> (<harness>)
-session <session name> · transport ID <ID, when available>
+crew invite from @<lead handle>: join as <name>, <lead | peers> mode, chat group:<chat>.
+Run the crew skill's join: crew join <lead handle | lead checkout path> [--dependency] [--name <name>]
+<one line on what the crew is working on, and this member's area or dependency>
+```
+
+## Hello (a chat post, not a file)
+
+Posted in the crew chat, multi-line from stdin: `callboard group send <chat> < hello.txt`.
+
+```
+@<lead handle> crew hello from <name> (<harness>)
 checkout <absolute path> · branch <branch> @ <sha>
-check: <command> → <summary line>, exit <code>
+check: <command> → <summary line>, exit <code>   (or: level with baseline <sha>, reused)
 ```

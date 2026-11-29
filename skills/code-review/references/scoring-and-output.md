@@ -6,7 +6,7 @@ Load after the review agents have returned (Steps 4 to 5).
 
 Collect all issues from the review agents.
 
-**Autofix items first.** Set aside every issue tagged `autofix` and check it against the test in `references/agents.md`: no production behaviour change, any change in what a test executes proven by tests, and a wrong call visible in the diff and cheap to revert. For a deletion or rename, re-run the grep yourself, string literals included. For an item tagged `verify:`, run its check now in a disposable copy (the worktree recipe in `references/agents.md`), never in the shared checkout, where scorers are about to read:
+**Autofix items first.** Set aside every issue tagged `autofix` and check it against the test in `references/agents.md`: no production behaviour change, any change in what a test executes proven by tests, and a wrong call visible in the diff and cheap to revert. For a deletion or rename, re-run the grep yourself, string literals included. Under `--readonly`, skip the `verify:` checks: nothing will be applied. Otherwise, for an item tagged `verify:`, run its check now in a disposable copy (the worktree recipe in `references/agents.md`), never in the shared checkout, where scorers are about to read:
 
 - `verify: suite` — apply the fix in the copy and run the project's full test suite under `timeout`. It must pass.
 - `verify: mutation` — apply the fix in the copy and run the affected tests; they must pass. Then break the behaviour they assert in the code under test (invert a condition, change a returned value), grep to confirm the break landed, and re-run them. They must fail.
@@ -103,6 +103,8 @@ That last row is load-bearing: rare-but-catastrophic is never suppressed, only f
 **Do not push this upstream to Step 3c.** Aspect agents must not self-assess likelihood at emit time, for the same reason Step 3c already forbids them assigning verdicts: an agent that just found an edge case is motivated to describe it as plausible rather than "will basically never happen." Emission and likelihood-judging stay separate.
 
 ## Step 4.6: Apply Autofix Items
+
+Under `--readonly`, apply nothing: render each passing `autofix` item in its severity section.
 
 Apply the `autofix` items that passed the check in Step 4, using the same edit that was verified. Do this after triage and before rendering, so the report describes the code as it now is. If an edit shifts lines in a file that also has a scored finding, update that finding's line number.
 

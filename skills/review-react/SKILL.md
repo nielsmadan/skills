@@ -156,8 +156,8 @@ Configuration, not code; raising it on a diff review is noise.
 
 ```
 
-If `--multi` was used, append one subsection per advisor that responded (titled with the
-advisor's name as reported by `second-opinion`), then a **Cross-Model Agreement** subsection.
+If `--multi` was used, append one subsection per advisor that responded (titled with the advisor's
+name as reported by `second-opinion`), then a **Cross-Model Agreement** subsection.
 
 ## Examples
 

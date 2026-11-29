@@ -22,7 +22,7 @@ agent-device snapshot -i --session qa-profile-1430
 agent-device fill @e13 "fixture input" --settle --session qa-profile-1430
 agent-device press @e12 --settle --session qa-profile-1430
 agent-device wait text "Saved" 3000 --session qa-profile-1430
-agent-device screenshot ./result.png --session qa-profile-1430
+agent-device screenshot "$QA_EVIDENCE_DIR"/myapp/profile-edit/q1-profile-saved.png --session qa-profile-1430
 ```
 
 Replace the identifier, refs, expected text, timeout, and artifact path. Use

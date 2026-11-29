@@ -94,9 +94,7 @@ with `--strict-markers`) belong to **§P**, which runs at `--all` and nowhere el
 | `--all` | Full codebase + **§P project-level checks** | Glob `*.py`/`*.pyi`, parallel agents |
 | `--multi` | Add external opinions | Combines with any scope above; invokes `second-opinion --quick` |
 
-`--unpushed` derives its range from `git rev-list HEAD --not --remotes` (oldest unpushed commit's
-parent → HEAD). If nothing is unpushed, or there is no remote/upstream (or the range walks back to
-the root commit) so it can't be determined reliably, stop and ask the user to pick another scope.
+`--unpushed` derives its range from `git rev-list HEAD --not --remotes` (oldest unpushed commit's parent → HEAD). If nothing is unpushed, or there is no remote/upstream (or the range walks back to the root commit) so it can't be determined reliably, stop and ask the user to pick another scope.
 Restrict the resolved file list to Python extensions before reviewing.
 
 ## Workflow

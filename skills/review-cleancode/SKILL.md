@@ -55,7 +55,8 @@ owns scoring and final triage. Otherwise apply this rubric directly. Omit empty 
 | `--all` | Full codebase | Glob source files, parallel agents |
 | `--multi` | Add external opinions | Combines with any scope above; invokes `second-opinion --quick` |
 
-`--unpushed` derives its range from `git rev-list HEAD --not --remotes` (oldest unpushed commit's parent → HEAD). If nothing is unpushed, or there is no remote/upstream (or the range walks back to the root commit) so it can't be determined reliably, stop and ask the user to pick another scope. Like `--staged`, it reviews full file content, not just the diff.
+`--unpushed` derives its range from `git rev-list HEAD --not --remotes` (oldest unpushed commit's parent → HEAD). If nothing is unpushed, or there is no remote/upstream (or the range walks back to the root commit) so it can't be determined reliably, stop and ask the user to pick another scope.
+Like `--staged`, it reviews full file content, not just the diff.
 
 ## Gotchas
 - Default scope (no flag) uses conversation context, which may be stale if context has shifted during the session.

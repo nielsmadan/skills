@@ -170,14 +170,37 @@ def test_worktree_member_integrates_without_fetching(clones, monkeypatch, capsys
     assert git(lead, "rev-parse", "main") == tip
 
 
-def test_join_from_unregistered_checkout_names_the_add_command(crew_of_clones, tmp_path, monkeypatch, capsys):
-    lead = crew_of_clones["dev1"]
-    stray = tmp_path / "stray"
+def test_join_without_invitation_or_lead_asks_for_the_lead_path(crew_of_clones, tmp_path, monkeypatch, capsys):
     git(tmp_path, "clone", "--quiet", str(tmp_path / "origin"), "stray")
 
-    assert run(monkeypatch, stray, "join") == crew.EXIT_ERROR
+    assert run(monkeypatch, tmp_path / "stray", "join") == crew.EXIT_ERROR
 
-    assert f"crew add NAME {stray.resolve()}" in capsys.readouterr().err
+    assert "pass the lead's checkout path to register it" in capsys.readouterr().err
+
+
+def test_join_with_the_lead_path_registers_an_uninvited_checkout(crew_of_clones, tmp_path, monkeypatch, capsys):
+    lead = crew_of_clones["dev1"]
+    git(tmp_path, "clone", "--quiet", str(tmp_path / "origin"), "stray")
+    stray = (tmp_path / "stray").resolve()
+
+    assert run(monkeypatch, stray, "join", str(lead)) == 0
+
+    assert "joined as stray" in capsys.readouterr().out
+    members = json.loads((lead / ".git" / "crew.json").read_text())["members"]
+    assert members["stray"] == {"path": str(stray), "branch": "main", "kind": "clone"}
+    assert run(monkeypatch, lead, "integrate", "stray", "--dry-run") == 0
+
+
+def test_self_registration_refuses_a_taken_name(crew_of_clones, tmp_path, monkeypatch, capsys):
+    lead = crew_of_clones["dev1"]
+    (tmp_path / "other").mkdir()
+    git(tmp_path / "other", "clone", "--quiet", str(tmp_path / "origin"), "dev2")
+
+    assert run(monkeypatch, tmp_path / "other" / "dev2", "join", str(lead)) == crew.EXIT_ERROR
+    assert "already has a member named dev2; pass --name" in capsys.readouterr().err
+
+    assert run(monkeypatch, tmp_path / "other" / "dev2", "join", str(lead), "--name", "dev4") == 0
+    assert "joined as dev4" in capsys.readouterr().out
 
 
 def test_status_reports_each_member(crew_of_clones, monkeypatch, capsys):
@@ -244,3 +267,104 @@ def test_init_creates_the_work_folder_inside_the_git_directory(clones, monkeypat
     folder = lead / ".git" / "crew"
     assert sorted(path.name for path in folder.iterdir()) == ["briefs", "reports"]
     assert f"work folder: {folder}" in capsys.readouterr().out
+
+
+def test_join_and_status_name_the_crew_chat(invited, monkeypatch, capsys):
+    lead, worker = invited["dev1"], invited["dev2"]
+    assert run(monkeypatch, lead, "init", "--chat", "crew-app") == 0
+    capsys.readouterr()
+
+    assert run(monkeypatch, worker, "join") == 0
+    assert "chat group:crew-app" in capsys.readouterr().out
+
+    assert run(monkeypatch, worker, "status") == 0
+    assert "chat group:crew-app" in capsys.readouterr().out
+
+    assert run(monkeypatch, lead, "status") == 0
+    out = capsys.readouterr().out
+    assert "session lead-session · mode lead · chat group:crew-app" in out
+
+
+@pytest.fixture
+def dependency(tmp_path, crew_of_clones):
+    dep = tmp_path / "dep"
+    dep.mkdir()
+    git(dep, "init", "--quiet", "-b", "main")
+    commit(dep, "lib.txt", "lib\n")
+    return dep.resolve()
+
+
+def test_a_checkout_of_another_repo_needs_dependency(crew_of_clones, dependency, monkeypatch, capsys):
+    lead = crew_of_clones["dev1"]
+
+    assert run(monkeypatch, lead, "add", "lib", str(dependency)) == crew.EXIT_ERROR
+    assert "pass --dependency" in capsys.readouterr().err
+
+    assert run(monkeypatch, lead, "add", "lib", str(dependency), "--dependency") == 0
+    assert run(monkeypatch, dependency, "join") == 0
+    out = capsys.readouterr().out
+    assert "joined as lib" in out and "dependency of dev1" in out
+
+
+def test_a_dependency_registers_itself_and_is_never_fanned_out_to(crew_of_clones, dependency, monkeypatch, capsys):
+    lead = crew_of_clones["dev1"]
+    before = git(dependency, "rev-parse", "HEAD")
+    assert run(monkeypatch, dependency, "join", str(lead), "--dependency") == 0
+    commit(lead, "lead.txt", "lead\n")
+
+    assert run(monkeypatch, lead, "sync", "--all") == 0
+
+    assert git(dependency, "rev-parse", "HEAD") == before
+    assert "dep:" not in capsys.readouterr().out
+
+
+def test_integrating_a_dependency_records_the_tip_to_test(crew_of_clones, dependency, monkeypatch, capsys):
+    lead = crew_of_clones["dev1"]
+    lead_main = git(lead, "rev-parse", "main")
+    assert run(monkeypatch, lead, "add", "lib", str(dependency), "--dependency") == 0
+    tip = commit(dependency, "api.txt", "new api\n")
+    capsys.readouterr()
+
+    assert run(monkeypatch, lead, "integrate", "lib") == 0
+
+    out = capsys.readouterr().out
+    assert "chore: write api.txt" in out and f"test against main @ {tip[:9]}" in out
+    assert git(lead, "rev-parse", "main") == lead_main
+    assert json.loads((lead / ".git" / "crew.json").read_text())["members"]["lib"]["tested"] == tip
+    assert run(monkeypatch, lead, "status") == 0
+    assert f"lib: main @ {tip[:9]} · tested {tip[:9]} · dependency" in capsys.readouterr().out
+
+
+def test_a_dirty_dependency_is_not_taken(crew_of_clones, dependency, monkeypatch, capsys):
+    lead = crew_of_clones["dev1"]
+    assert run(monkeypatch, lead, "add", "lib", str(dependency), "--dependency") == 0
+    commit(dependency, "api.txt", "new api\n")
+    (dependency / "lib.txt").write_text("half done\n")
+
+    assert run(monkeypatch, lead, "integrate", "lib") == crew.EXIT_REFUSED
+    assert "uncommitted changes" in capsys.readouterr().err
+
+
+def test_status_counts_dependency_commits_since_the_tested_tip(crew_of_clones, dependency, monkeypatch, capsys):
+    lead = crew_of_clones["dev1"]
+    assert run(monkeypatch, lead, "add", "lib", str(dependency), "--dependency") == 0
+    commit(dependency, "a.txt", "a\n")
+    commit(dependency, "b.txt", "b\n")
+    capsys.readouterr()
+
+    assert run(monkeypatch, lead, "status") == 0
+
+    assert "2 commit(s) since tested" in capsys.readouterr().out
+
+
+def test_peers_mode_names_the_host_everywhere(invited, monkeypatch, capsys):
+    lead, worker = invited["dev1"], invited["dev2"]
+    assert run(monkeypatch, lead, "init", "--mode", "peers") == 0
+    assert "host:" in capsys.readouterr().out
+
+    assert run(monkeypatch, worker, "join") == 0
+    out = capsys.readouterr().out
+    assert "host " in out and "mode peers" in out
+
+    assert run(monkeypatch, lead, "init") == 0
+    assert "mode: peers" in capsys.readouterr().out

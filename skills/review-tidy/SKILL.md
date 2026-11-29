@@ -1,7 +1,7 @@
 ---
 name: review-tidy
 description: Coordinate comment cleanup through review-comments and fix the mechanical loose ends a change leaves behind — docs, examples and config that name a symbol, flag or path the change renamed or removed; imports, private helpers and files it orphaned; test names that no longer match; and the project's own formatter and lint autofixes. Use before a review or PR so reviewers see tidy code. code-review runs it as a preflight.
-argument-hint: '[targets...] [--staged | --unpushed | --changed | --all] [--fix]'
+argument-hint: '[targets...] [--staged | --unpushed | --changed | --all] [--fix | --report]'
 effort: medium
 ---
 
@@ -18,13 +18,14 @@ Coordinate comment cleanup through `review-comments`, then fix the mechanical lo
 - `--changed` - git unstaged changes
 - `--all` - entire codebase
 - `--fix` - apply safe comment cleanup and every mechanical fix without prompting
+- `--report` - report what would be fixed without prompting or editing any file; cannot combine with `--fix`
 - `targets` - one or more files or directories; overrides scope flags
-- Default: `--staged --changed` combined
+- Default: `--staged --changed` combined; when both are empty, `--unpushed`
 
 ## Usage
 
 ```
-/review-tidy                  # staged + changed (default)
+/review-tidy                  # staged + changed, else unpushed (default)
 /review-tidy --staged --fix   # fix what the staged change left behind
 /review-tidy src/auth         # a file or directory
 ```
@@ -51,15 +52,15 @@ Everything else is a report item, never an edit. Rewriting prose about behaviour
 
 ### Step 1: Resolve scope
 
-Parse flags and targets as `review-comments` does: the default is staged plus unstaged changes, a target overrides scope flags, and `--unpushed` uses the range `"$(git rev-list HEAD --not --remotes | tail -1)^"..HEAD`. If nothing is unpushed, or there is no upstream, stop and ask the user for another scope.
+Parse flags and targets as `review-comments` does: the default is staged plus unstaged changes, falling back to unpushed commits when both are empty, a target overrides scope flags, and `--unpushed` uses the range `"$(git rev-list HEAD --not --remotes | tail -1)^"..HEAD`. If nothing is unpushed, or there is no upstream, stop and ask the user for another scope.
 
 Capture the resolved file list and original diff before cleanup; retain both throughout this workflow even when edits change git status. If the caller supplied a resolved file list and diff, reuse them. A supplied file list does not discard the caller's diff-based scope.
 
 ### Step 1a: Comment cleanup
 
-Invoke `review-comments` exactly once on the existing source files in the resolved list, passing `--fix` only when this invocation has `--fix`. Skip it when there are no source files, but continue the mechanical checks. Use its comment rubric and preserve its removal, rewrite and deferred counts for the combined report.
+Invoke `review-comments` exactly once on the existing source files in the resolved list, passing `--fix` or `--report` only when this invocation has that flag. Skip it when there are no source files, but continue the mechanical checks. Use its comment rubric and preserve its removal, rewrite and deferred counts for the combined report.
 
-When a Skill tool is unavailable, read `review-comments/SKILL.md` and apply it in this session; a skill name is not a subagent name. Without `--fix`, follow its interactive choices for comment-only edits; leave executable-code refactors for a separate decision outside this cleanup.
+When a Skill tool is unavailable, read `review-comments/SKILL.md` and apply it in this session; a skill name is not a subagent name. Without `--fix` or `--report`, follow its interactive choices for comment-only edits; leave executable-code refactors for a separate decision outside this cleanup.
 
 Complete comment cleanup before mechanical edits. Both can touch the same files, so do not run their writers concurrently. Defer formatting and lint autofix to Check 4 after all approved cleanup edits. `review-comments` remains independently callable; do not invoke `code-review` from this skill.
 
@@ -94,6 +95,7 @@ With `--all` or a standalone target without a caller-supplied diff, there is no 
 
 - Never install a tool, change its config, or run a repo-wide format that touches files outside scope.
 - Report lint errors the autofix left behind; do not hand-fix them here.
+- With `--report`, run only a tool's non-writing check mode (`prettier --check`, `ruff format --check`, `cargo fmt --check`) and report the files it would change. When a tool has no such mode, name it and say it was not run.
 
 ### Step 4: Report
 
@@ -120,7 +122,9 @@ Omit empty sections. If nothing was found, say `Nothing to tidy.`
 
 **With `--fix`:** apply every mechanical item under Fixed without prompting, then run Check 4 exactly once, after comment cleanup and mechanical edits. Leave "Needs a decision" items unchanged.
 
-**Without `--fix`:** if anything is fixable, ask whether to apply the fixes (all, or skip). Apply exactly what the user picks, then run Check 4 once after all approved edits. Do not repeat comment cleanup.
+**With `--report`:** apply nothing. Run Check 4's check-mode commands once, present the items under Fixed as what would be fixed, and stop.
+
+**Without `--fix` or `--report`:** if anything is fixable, ask whether to apply the fixes (all, or skip). Apply exactly what the user picks, then run Check 4 once after all approved edits. Do not repeat comment cleanup.
 
 ## Example
 

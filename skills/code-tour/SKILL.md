@@ -1,6 +1,6 @@
 ---
 name: code-tour
-description: Give an interactive tour of code, starting with an overview of the changes and tracing concrete inputs through entry points, calls, state changes, and branches, pausing for questions at each step. Use for "code-tour", "give me a tour of the code", or "walk me through this code step by step". Defaults to staged changes; accepts --staged, --changed, --unstaged, --unpushed, --all, or a target. Reuses relevant QA screenshots and logs. Use qa-tour for a walkthrough the user operates in the running app, and explain for a one-shot explanation or generated documentation.
+description: Give an interactive tour of code, starting with an overview of the changes and tracing concrete inputs through entry points, calls, state changes, and branches, pausing for questions at each step. Use for "code-tour", "give me a tour of the code", or "walk me through this code step by step". Defaults to staged changes, then unpushed commits when nothing is staged; accepts --staged, --changed, --unstaged, --unpushed, --all, or a target. Reuses relevant QA screenshots and logs. Use qa-tour for a walkthrough the user operates in the running app, and explain for a one-shot explanation or generated documentation.
 ---
 
 <!-- Generated from https://github.com/nielsmadan/agentic-coding — edits here are overwritten. -->
@@ -15,18 +15,20 @@ it does not require starting the app or running QA.
 ## Resolve scope
 
 Read project instructions and `git status --short`. Accept one scope flag; with no
-flag or target, use `--staged`. Announce the resolved scope.
+flag or target, use `--staged`; if nothing is staged, use `--unpushed`. Announce the
+resolved scope.
 
 | Scope | Selection |
 |---|---|
-| `--staged` (default) | Staged changes: `git diff --cached`. |
+| `--staged` (default; `--unpushed` when empty) | Staged changes: `git diff --cached`. |
 | `--changed` / `--unstaged` | Unstaged changes: `git diff`, plus relevant untracked files from `git ls-files --others --exclude-standard`. |
 | `--unpushed` | Changes across unpushed commits, identified with `git rev-list HEAD --not --remotes`; establish the range's base before reading its aggregate diff. Exclude working-tree changes. |
 | `--all` | The current project, organized into input-driven flows. |
 | Target alone | The named feature, path, symbol, command, or request in the current code. With a scope flag, the target narrows that scope. |
 
-An empty scope stays empty: report it and ask for another scope or target. Do not
-substitute recent commits. For `--unpushed`, ask for an explicit range or another
+An explicit scope that is empty stays empty, as does the default once its unpushed
+fallback is empty too: report it and ask for another scope or target. Do not
+substitute pushed commits. For `--unpushed`, ask for an explicit range or another
 scope if there is no remote/upstream or no reliable base. An explicit revision or
 range selects that historical code. Outside Git, a target or `--all` can still be
 toured; ask for one when none was supplied.
@@ -61,12 +63,11 @@ handoffs, storage, and return/render paths. Keep hypothetical example values cle
 separate from observed output; mark unresolved dynamic dispatch as uncertain.
 
 Look for QA evidence paths already given in the conversation or project test docs.
-Otherwise inspect indexes under `${TMPDIR:-/tmp}/qa/` for the current checkout.
-The QA convention is `<project-key>/<UTC-timestamp>-<feature>-<unique-suffix>/index.md`;
-the project key combines the repo name and a short hash of its absolute root. Match
-the index's checkout/build identity, scope, and scenarios rather than guessing the
-hash or choosing the newest directory indiscriminately. Durable runs may instead
-be linked from `docs/tests/`.
+Otherwise inspect indexes under `$QA_EVIDENCE_DIR/<project>/` (or
+`${TMPDIR:-/tmp}/qa/<project>/` when it is unset). The QA convention is `<feature-slug>/index.md`, with
+`-2`, `-3` suffixes for repeat runs of the same feature. Match the index's
+checkout/build identity, scope, and scenarios rather than choosing the newest
+directory indiscriminately. Durable runs may instead be linked from `docs/tests/`.
 
 Read the matching index and only relevant artifacts. Check that each file exists
 and inspect its content before describing it; view screenshots rather than inferring

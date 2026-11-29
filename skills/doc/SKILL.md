@@ -1,6 +1,6 @@
 ---
 name: doc
-description: "Assess documentation for gaps, staleness, quality, and files outside the defined doc set. Clarify project terminology and maintain domain glossaries and decision records. Preserve useful knowledge in canonical docs, then remove superseded or unnecessary files. Check changed code when the tree is dirty, otherwise assess the whole repo. Explicit modes: --review, --update, --generate, or --session to capture durable knowledge from a conversation or transcript. Use for doc creation, cleanup, freshness, quality, or saving occasional manual test procedures and results whose numbers a later run will compare against; routine suite runs and ordinary QA passes do not need test records."
+description: "Assess documentation for gaps, staleness, quality, and files outside the defined doc set. Clarify project terminology and maintain domain glossaries and decision records. Preserve useful knowledge in canonical docs, then remove superseded or unnecessary files. Check changed code when the tree is dirty, otherwise unpushed commits, otherwise assess the whole repo. Explicit modes: --review, --update, --generate, or --session to capture durable knowledge from a conversation or transcript. Use for doc creation, cleanup, freshness, quality, or saving occasional manual test procedures and results whose numbers a later run will compare against; routine suite runs and ordinary QA passes do not need test records."
 argument-hint: "[ (no args = context-aware assess) | --review | --update | --generate <target> | --session [--md <file>]] [--all | --staged | --unpushed]"
 effort: high
 ---
@@ -60,7 +60,9 @@ then runs your picks.
   and does new behavior need a doc (**Generate** lane)? Add a quick whole-repo glance for
   structural gaps, obvious staleness, and docs outside the defined set so it doesn't
   tunnel-vision. Lead with the changed-files verdict. Staged wins; fall back to unstaged.
-- **Clean tree → general review.** Whole-repo assess across all four lanes.
+- **Clean tree with unpushed commits → "is what I just committed documented?"** The same
+  changed-files assess, centered on the files changed across the unpushed range.
+- **Clean tree, nothing unpushed → general review.** Whole-repo assess across all four lanes.
 
 In either state, include uncaptured occasional manual tests from the current session in the
 Generate lane. Running a test may leave no code diff; apply `references/manual-tests.md` to
@@ -100,9 +102,9 @@ Reading a familiar term alone does not require a modeling exercise or a new glos
 
 | Mode | Intent | Writes? | Default scope |
 |------|--------|---------|---------------|
-| **(no args) — assess** | Survey docs state, propose & run an action plan | No → plan, then runs your picks | **auto: changed files if the tree is dirty, else whole repo** |
+| **(no args) — assess** | Survey docs state, propose & run an action plan | No → plan, then runs your picks | **auto: changed files if the tree is dirty, else unpushed files, else whole repo** |
 | `--review [target]` | Assess accuracy / completeness / quality | No → findings, then interactive apply | context (or `<target>`) |
-| `--update [target]` | Sync existing docs to current code | Yes — in place, replace stale parts | staged code, falling back to unstaged |
+| `--update [target]` | Sync existing docs to current code | Yes — in place, replace stale parts | staged code, falling back to unstaged, then unpushed |
 | `--generate <target>` | Create docs that don't exist yet | Yes — new files | the target |
 | `--session [--md <file>]` | Capture durable knowledge, including occasional manual tests | Yes — after preview | current conversation, or the supplied transcript |
 
@@ -115,7 +117,7 @@ directly from a diff); `--generate` is for greenfield.
 ## Usage
 
 ```
-/doc                              # Context-aware assess: dirty tree -> check the changes are documented; clean tree -> whole-repo review
+/doc                              # Context-aware assess: dirty tree or unpushed commits -> check the changes are documented; otherwise whole-repo review
 /doc --all                        # Force a whole-repo assess even when there are uncommitted changes
 /doc --staged                     # Assess, scoped to what staged changes touch (explicit)
 /doc --review payments            # Review docs for a feature, then pick fixes to apply
@@ -291,8 +293,8 @@ It never writes without your go-ahead — the plan comes first.
 ### Scope
 
 **Auto-scopes to git state** (see "Which mode runs"): a dirty tree centers the assess on the
-changed files (plus a whole-repo glance); a clean tree assesses the whole docs tree + key
-source. Override with `--all` (force whole repo), `--staged` / `--unpushed`, or a `<target>`
+changed files (plus a whole-repo glance); a clean tree with unpushed commits does the same
+for the unpushed range; otherwise it assesses the whole docs tree + key source. Override with `--all` (force whole repo), `--staged` / `--unpushed`, or a `<target>`
 (one feature/area).
 
 ## Examples

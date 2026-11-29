@@ -8,7 +8,7 @@ in `references/principles.md`.
 
 | Flag | Scope | Method |
 |------|-------|--------|
-| (none) | Staged code changes | `git diff --cached --name-only`; if empty, fall back to unstaged (`git diff --name-only`) and open with a one-line note: "Nothing staged — syncing docs for unstaged changes instead." |
+| (none) | Staged code changes | `git diff --cached --name-only`; if empty, fall back to unstaged (`git diff --name-only`) and open with a one-line note: "Nothing staged — syncing docs for unstaged changes instead." If that is empty too, fall back to files changed across unpushed commits (`git diff --name-only $(git rev-list HEAD --not --remotes \| tail -1)^..HEAD`) with the note "Clean working tree — syncing docs for unpushed commits instead." If nothing is unpushed or the range can't be resolved, ask for a target or `--all`. |
 | `<target>` | A feature/area as a whole | All docs + code for that feature |
 | `--all` | Whole project | Cross-check `docs/**` against source |
 

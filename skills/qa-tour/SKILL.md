@@ -1,6 +1,6 @@
 ---
 name: qa-tour
-description: Prepare a developed feature for a short interactive walkthrough, then use guide to help the user click through its main workflow themselves. Use for "qa-tour", "give me a tour of the new feature", "walk me through trying this feature", or "let me click through what we built". Defaults to staged and unstaged changes, including untracked files; accepts --staged, --unstaged, --changed, --unpushed, --all, or a feature, URL, or app. Use qa for exhaustive agent-driven testing and guide alone for general setup instructions.
+description: Prepare a developed feature for a short interactive walkthrough, then use guide to help the user click through its main workflow themselves. Use for "qa-tour", "give me a tour of the new feature", "walk me through trying this feature", or "let me click through what we built". Defaults to staged and unstaged changes, including untracked files, then unpushed commits when the working tree is clean; accepts --staged, --unstaged, --changed, --unpushed, --all, or a feature, URL, or app. Use qa for exhaustive agent-driven testing and guide alone for general setup instructions.
 argument-hint: "[target] [--staged | --unstaged | --changed | --unpushed | --all]"
 effort: medium
 ---
@@ -23,18 +23,19 @@ replace them with a previously committed feature.
 
 Accept at most one scope flag. A target alone selects that feature, URL, app, or
 consumer workflow directly. With a flag, the target narrows that scope. With
-neither, use `--changed` and announce the resolved scope.
+neither, use `--changed`; if that is empty, use `--unpushed`. Announce the resolved scope.
 
 | Scope | Selection |
 |---|---|
-| `--changed` (default) | Union of staged and unstaged changes, plus untracked files. Read both `git diff --cached` and `git diff`; list untracked files with `git ls-files --others --exclude-standard` and inspect relevant contents. |
+| `--changed` (default; `--unpushed` when empty) | Union of staged and unstaged changes, plus untracked files. Read both `git diff --cached` and `git diff`; list untracked files with `git ls-files --others --exclude-standard` and inspect relevant contents. |
 | `--staged` | Staged changes only: `git diff --cached`. |
 | `--unstaged` | Unstaged changes: `git diff`, plus untracked files as above. |
 | `--unpushed` | Changes across all unpushed commits, using `git rev-list HEAD --not --remotes` to identify the oldest unpushed commit's parent through `HEAD`. Inspect that range's diff; exclude working-tree changes from feature selection. |
 | `--all` | The whole current project; choose a short representative workflow, narrowed by the target when supplied. |
 
-For Git scopes, first read `git status --short`. If the selected scope is empty,
-say so and ask for a target or another scope; never fall back to recent commits.
+For Git scopes, first read `git status --short`. If an explicitly selected scope,
+or the default after its unpushed fallback, is empty, say so and ask for a target
+or another scope; never fall back to pushed commits.
 For `--unpushed`, stop if there is no remote/upstream or the range reaches the root
 commit and cannot be resolved reliably. Outside a Git repository, request a target
 when none was supplied. If the selected changes contain no tourable behavior, say
@@ -188,8 +189,11 @@ window, reset the device, or delete the result under the user.
   is staged, report the empty scope and request a target or another scope.
 - **"qa-tour --unpushed":** resolve the unpushed commit range and tour its main
   workflow. Leave unrelated uncommitted changes out of feature selection.
-- **"qa-tour" in a clean checkout:** report no local changes and request an
-  explicit target or scope; do not tour the newest committed feature.
+- **"qa-tour" right after a commit:** the working tree is clean, so resolve the
+  unpushed range and tour that feature.
+- **"qa-tour" in a clean, fully pushed checkout:** report no local or unpushed
+  changes and request an explicit target or scope; do not tour the newest pushed
+  feature.
 - **"Move Save from the top right to the bottom" during a tour:** make the
   requested change, refresh the visible build, and verify Save's new position.
   Replace the old location in the current step and all later references, then

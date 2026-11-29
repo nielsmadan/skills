@@ -110,20 +110,25 @@ relevant local changes; a commit hash alone does not identify a modified build.
 
 #### Retain evidence for later sessions
 
-Create a unique run directory under `${TMPDIR:-/tmp}/qa/<project-key>/`, where the
-project key combines a readable repo name with a short hash of its absolute root
-path to distinguish checkouts. Name each run `<UTC-timestamp>-<feature>-<unique-suffix>`.
-Keep this separate from disposable fixtures and tool session directories. If that
-location is unavailable, use an allowed temporary location and report its absolute
-path. Retain the run after QA; temporary storage is reusable across sessions, not
-permanent storage, and may be removed by system cleanup.
+Create the run directory `$QA_EVIDENCE_DIR/<project>/<feature-slug>/`, with
+`${TMPDIR:-/tmp}/qa` standing in for `$QA_EVIDENCE_DIR` when it is unset. `<project>`
+is the project's name (the repo name, without worktree or checkout suffixes such as
+`-dev2`). `<feature-slug>` names what is being QA'd in at most five lowercase words
+joined by hyphens, no spaces or dates: `codex-setup-dialog`, `csv-export-errors`. If
+that directory already holds an earlier run, use `<feature-slug>-2`, `-3` and so on;
+never write into or overwrite an earlier run. Keep this separate from disposable
+fixtures and tool session directories. If that location is not writable, use
+`${TMPDIR:-/tmp}/qa/<project>/<feature-slug>/` and report its absolute path. Retain
+the run after QA.
 
 Keep a small `index.md` in the run directory using [the run template](assets/run.md):
-scope, timestamp, checkout/build identity (including relevant local changes), target
-and environment, scenario results, and relative links to retained evidence. Update
-it as cases finish so an interrupted run remains useful. Use scenario IDs and state
-names in filenames, such as `Q3-error-before.png` and `Q3-success-retest-01.png`;
-keep attempts distinct and never overwrite a prior run or original failure.
+scope, timestamp, checkout/build identity (checkout path and relevant local changes),
+target and environment, scenario results, and relative links to retained evidence.
+Update it as cases finish so an interrupted run remains useful. Name each file after
+its scenario ID and what it shows, lowercase and hyphenated, so it is recognisable
+without the index: `q3-oversized-upload-error.png`, `q3-oversized-upload-retest.png`,
+`q5-empty-list-placeholder.png`. Keep attempts distinct (`-retest-2`) and never
+overwrite an original failure.
 
 Retain evidence that explains a finding or provides a useful comparison checkpoint:
 

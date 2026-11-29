@@ -15,7 +15,7 @@ agent-browser --session qa-upload-1430 snapshot -i
 agent-browser --session qa-upload-1430 fill @e3 "fixture input"
 agent-browser --session qa-upload-1430 click @e5
 agent-browser --session qa-upload-1430 snapshot
-agent-browser --session qa-upload-1430 screenshot ./result.png
+agent-browser --session qa-upload-1430 screenshot "$QA_EVIDENCE_DIR"/myapp/file-upload/q1-upload-complete.png
 ```
 
 Substitute observed refs and the run's evidence path. Refresh refs after navigation

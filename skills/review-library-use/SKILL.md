@@ -63,12 +63,12 @@ JS-SDK method that doesn't exist in the Java SDK, etc.
 |------|-------|--------|
 | (none) | Context-related code | Files from the current conversation. If none, ask the user to specify files or use `--staged`/`--changed`/`--all`. |
 | `--staged` | Staged changes | `git diff --cached --name-only` |
-| `--unpushed` | Unpushed-commit changes | `git diff --name-only $(git rev-list HEAD --not --remotes \| tail -1)^..HEAD` |
+| `--unpushed` | Files changed across unpushed commits | `git diff --name-only $(git rev-list HEAD --not --remotes \| tail -1)^..HEAD` |
 | `--changed` | Unstaged changes | `git diff --name-only` |
 | `--all` | Full codebase | `git ls-files` |
 | `--multi` | Add external opinions | Combines with any scope; invokes `second-opinion --quick` |
 
-`--unpushed` derives its range from `git rev-list HEAD --not --remotes` (oldest unpushed commit's parent → HEAD). If nothing is unpushed, or there's no remote/upstream (or the range walks back to the root commit), stop and ask the user to pick another scope.
+`--unpushed` derives its range from `git rev-list HEAD --not --remotes` (oldest unpushed commit's parent → HEAD). If nothing is unpushed, or there is no remote/upstream (or the range walks back to the root commit) so it can't be determined reliably, stop and ask the user to pick another scope.
 
 ## Workflow
 

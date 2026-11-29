@@ -22,7 +22,7 @@ Generate project explanation documents in `docs/explain/`. Each aspect of the pr
 | `--infra` | Build, CI/CD, deploy, release pipelines. Include how to run each piece locally (scripts, commands, env setup). |
 | `--test` | Testing infrastructure: frameworks, test types, fixtures, how to run. |
 | `--all` | All six aspects above, dispatched to parallel sub-agents. |
-| `--diff [target]` | Explain a code change directly in the conversation. `target` may be a commit, revision range, branch comparison, PR number, or PR URL. With no target or scope flag, explain current tracked worktree changes against `HEAD` plus any untracked files. This is a standalone, read-only mode: do not generate `docs/explain/` files or modify anything. |
+| `--diff [target]` | Explain a code change directly in the conversation. `target` may be a commit, revision range, branch comparison, PR number, or PR URL. With no target or scope flag, explain current tracked worktree changes against `HEAD` plus any untracked files, or the unpushed commits when the working tree is clean. This is a standalone, read-only mode: do not generate `docs/explain/` files or modify anything. |
 | `--staged` | Scope to files returned by `git diff --cached --name-only`. Combines with any aspect flag or with `--diff`. |
 | `--unpushed` | Scope to files changed across unpushed commits (`git diff --name-only $(git rev-list HEAD --not --remotes \| tail -1)^..HEAD`). Combines with any aspect flag or with `--diff`. |
 | _topic_ | A positional word after an aspect flag narrows the focus (e.g. `--architecture database` = architecture of the database layer only, `--flows login` = just the login flow). |
@@ -31,7 +31,7 @@ Generate project explanation documents in `docs/explain/`. Each aspect of the pr
 
 ```
 /explain --all                      # Full project explanation
-/explain --diff                     # Explain current worktree changes in this conversation
+/explain --diff                     # Explain worktree changes (else unpushed commits) in this conversation
 /explain --diff --staged            # Explain staged changes in this conversation
 /explain --diff HEAD~2..HEAD        # Explain a revision range in this conversation
 /explain --diff 123                 # Explain PR #123 in this conversation
@@ -69,7 +69,7 @@ Resolve the change in this order:
 | PR number or URL | PR metadata and patch; for GitHub, use `gh pr view` and `gh pr diff` |
 | Commit | The commit patch and metadata, using read-only git commands |
 | Revision range or branch comparison | The diff for that exact range or merge-base comparison |
-| No target | `git status --short` plus tracked worktree changes against `HEAD`; inspect untracked files separately because `git diff HEAD` omits them |
+| No target | `git status --short` plus tracked worktree changes against `HEAD`; inspect untracked files separately because `git diff HEAD` omits them. If the working tree is clean, the unpushed range, and say so |
 
 If the target is genuinely ambiguous, ask one concise question rather than guessing. If the resolved diff is empty, say which scope was checked and stop.
 

@@ -65,12 +65,12 @@ unless the answer is genuinely in the tool output — `log` was 4.8x larger than
 
 **For one specific answer, distill instead of reading.** When the question is
 narrow (what was the fix, what was decided, why something was rejected) and
-`distill` is on PATH, pipe the whole transcript through it. A cheap model reads
-the session and only its answer enters your context; a 113k-char session came
-back as six lines in about two seconds.
+`distill` is on PATH, pipe the whole transcript through it. A model on the GX10
+reads the session and only its answer enters your context; a 200k-char session
+came back in about 25 seconds.
 
 ```bash
-python3 scripts/search_agent_logs.py --read AGENT:SESSION_ID --max-chars 2500000 \
+python3 scripts/search_agent_logs.py --read AGENT:SESSION_ID --max-chars 700000 \
   | tee "${TMPDIR:-/tmp}/session-ID.txt" \
   | distill "What did this session conclude about TOPIC? Quote the decisive sentences verbatim."
 ```
@@ -80,8 +80,10 @@ recovered command, path, or fix, grep the saved file for the quoted sentence and
 read around it; delete the saved copy once you have what you need. `NO_RELEVANT_CONTENT` means this session is not the one: move to
 the next candidate rather than re-asking in other words. Read the transcript
 directly when you need the whole arc of the work rather than one answer.
-`distill` sends the transcript to OpenRouter, so skip it for sessions likely to
-hold credentials or data the user would not send to a third party.
+`distill` treats piped input as private: the transcript goes only to the GX10,
+never to a hosted model, and 700k chars is its limit (continue a longer session
+with `--offset`). If it reports the GX10 unreachable or unconfigured, read the
+transcript directly instead; never add `--public` to a transcript.
 
 **Cursor transcripts are thinner than the others.** The Cursor CLI's transcript
 holds prompts, replies and tool calls but no tool output, so `--mode log` and

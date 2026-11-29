@@ -92,7 +92,8 @@ lifetime, dependencies, and rendering cost here; do not repeat the UI review.
 | `--all` | Full codebase + **§P project-level checks** | Glob `*.swift`, parallel agents |
 | `--multi` | Add external opinions | Combines with any scope above; invokes `second-opinion --quick` |
 
-`--unpushed` derives its range from `git rev-list HEAD --not --remotes` (oldest unpushed commit's parent → HEAD). If nothing is unpushed, or there is no remote/upstream (or the range walks back to the root commit) so it can't be determined reliably, stop and ask the user to pick another scope. Restrict the resolved file list to `.swift` before reviewing.
+`--unpushed` derives its range from `git rev-list HEAD --not --remotes` (oldest unpushed commit's parent → HEAD). If nothing is unpushed, or there is no remote/upstream (or the range walks back to the root commit) so it can't be determined reliably, stop and ask the user to pick another scope.
+Restrict the resolved file list to `.swift` before reviewing.
 
 ## Workflow
 
@@ -246,7 +247,8 @@ Common reviewer instincts that are wrong or unsupported. See `references/memory-
 
 ```
 
-If `--multi` was used, append one subsection per advisor that responded (titled with the advisor's name as reported by `second-opinion`), then a **Cross-Model Agreement** subsection.
+If `--multi` was used, append one subsection per advisor that responded (titled with the advisor's
+name as reported by `second-opinion`), then a **Cross-Model Agreement** subsection.
 
 ## Examples
 

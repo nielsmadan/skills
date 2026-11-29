@@ -1,7 +1,7 @@
 ---
 name: code-review
-description: Clean up comments and mechanical loose ends, then review code with comprehensive and quick modes. Use when reviewing code changes, PRs, or specific files for quality, bugs, and best practices.
-argument-hint: '[target] [--quick] [--correctness] [--logic] [--architecture] [--security] [--performance] [--history] [--test] [--interface] [--clean-code] [--functional] [--consistency] [--defensive] [--typescript] [--project] [--library-use] [--staged] [--unpushed] [--all] [--changed] [--multi] [--re]'
+description: Clean up comments and mechanical loose ends, then review code with comprehensive and quick modes. Use when reviewing code changes, PRs, or specific files for quality, bugs, and best practices; `--readonly` reviews someone else's PR without changing anything and drafts feedback for its author.
+argument-hint: '[target] [--quick] [--correctness] [--logic] [--architecture] [--security] [--performance] [--history] [--test] [--interface] [--clean-code] [--functional] [--consistency] [--defensive] [--typescript] [--project] [--library-use] [--staged] [--unpushed] [--all] [--changed] [--multi] [--re] [--readonly]'
 effort: high
 ---
 
@@ -65,6 +65,7 @@ Flag parsing, scope resolution, and the preflight cleanup (Steps 1–3b.6) need 
 /code-review --multi --architecture   # Architecture only + external advisors
 /code-review --all --multi            # Whole repo + external opinions
 /code-review --re                     # Review, then re-review only what the fixes changed
+/code-review 123 --readonly           # Review someone else's PR without changing any file; drafts comments for the author
 ```
 
 `--re` composes with comprehensive aspect selections, `--quick`, scope flags, or `--multi`. Invoked after an earlier review in the same conversation, it reviews only what changed since that review (Step 7) instead of starting over.
@@ -73,11 +74,20 @@ Flag parsing, scope resolution, and the preflight cleanup (Steps 1–3b.6) need 
 
 The default mode is comprehensive: run all selected perspectives independently, then independently score and triage their findings.
 
-Every mode first runs `review-tidy --fix` over the resolved scope; it coordinates comment cleanup through `review-comments` and then mechanical cleanup, with formatting last. The cleanup is a preflight edit, not a review perspective: its results are reported separately and are never scored or promoted into Must Fix/Should Fix findings.
+Every mode first runs `review-tidy --fix` (`--report` under `--readonly`) over the resolved scope; it coordinates comment cleanup through `review-comments` and then mechanical cleanup, with formatting last. The cleanup is a preflight edit, not a review perspective: its results are reported separately and are never scored or promoted into Must Fix/Should Fix findings.
 
 `--quick` runs one thorough integrated review at full reasoning effort, saving time through fewer agents and no separate scoring round. It keeps the normal scope resolution, project-guideline checks, severity output, fix prompt, and optional `--re` loop, but uses one integrated read-only reviewer and no separate scorer agents. It does not activate automatically from diff size: a tiny auth, migration, or concurrency change may still deserve the comprehensive mode.
 
 `--quick` composes with a target, one scope flag, or `--re`. It cannot be combined with aspect flags or `--multi`; abort with `--quick is a complete review preset; remove the aspect flags or --multi.`
+
+## Read-only mode (`--readonly`)
+
+For reviewing someone else's change, usually a PR, where the output is feedback for its author. The run changes no file in the checkout and makes no git or GitHub write. It composes with every mode, aspect, scope flag and `--multi`; it cannot be combined with `--re`.
+
+- **PR target** (a number, `#123` or a PR URL): read it with `gh pr view <pr> --json number,title,body,baseRefName,headRefOid,files` and `gh pr diff <pr>`, and use the PR's files as the file list. If `headRefOid` is not `git rev-parse HEAD`, the PR is not checked out: give reviewers the PR diff as the change under review, tell them the files on disk are the local version rather than the PR's, skip the preflight, and say so in the coverage statement. Never check the PR out yourself; suggest the user does if the review needs full context.
+- **Preflight** runs `review-tidy --report` in place of `--fix` (Step 3b.6). Its items are notes for the author, not edits.
+- **`autofix` items are not applied.** Skip their `verify:` checks and render each in its severity section, usually Nice to Have.
+- **No snapshot and no fix prompt.** Skip Step 5.5, and replace Step 6 with Step 6R, which drafts comments for the author.
 
 ## Aspect Selection
 
@@ -128,7 +138,7 @@ Scope flags determine *which files* the reviewers inspect. The resolved scope is
 
 **Scope rules:**
 - Exactly one scope flag may be passed. Multiple → error.
-- **Default (no scope flag):** behave as `--staged` if anything is staged; otherwise auto-fall back to `--changed`. Announce the resolved mode at the start of the run so the user isn't surprised. (`--unpushed` is never auto-selected — it's opt-in only.)
+- **Default (no scope flag):** behave as `--staged` if anything is staged; otherwise `--changed` if anything is unstaged; otherwise `--unpushed`, so a run right after a commit reviews that commit. Announce the resolved mode at the start of the run so the user isn't surprised. If nothing is unpushed either, or the range can't be determined reliably, abort and ask the user to pick a scope or target.
 - **Explicit `--staged` with nothing staged:** abort immediately with `Nothing staged. Re-run with --all or --changed.` (Explicit ≠ default — no silent fallback.)
 - **Explicit `--unpushed` with nothing unpushed:** abort immediately with `Nothing unpushed. Re-run with --staged, --changed, or --all.` If there is no remote/upstream (or the range walks back to the root commit) so the range can't be determined reliably, abort and ask the user to pick another scope. (Explicit ≠ default — no silent fallback.)
 - **Target argument wins:** if a non-flag target is provided (e.g. `/code-review src/auth/`), it overrides scope flags entirely. The target is passed to all sub-agents as-is.
@@ -156,7 +166,9 @@ Search for and identify all files related to "$ARGUMENTS". Use Glob and Grep to 
 
 If the removed `--comments` aspect flag is passed, abort with `Comment cleanup now runs automatically before every code review. Use review-comments directly for a standalone comment report.`
 
-Strip aspect flags (`--correctness`, `--logic`, `--architecture`, `--security`, `--performance`, `--history`, `--test`, `--interface`, `--clean-code`, `--functional`, `--consistency`, `--defensive`, `--typescript`, `--project`, `--library-use`), scope flags (`--staged`, `--unpushed`, `--all`, `--changed`), `--quick`, `--multi`, and `--re` from `$ARGUMENTS`. The remainder is the review target.
+Strip aspect flags (`--correctness`, `--logic`, `--architecture`, `--security`, `--performance`, `--history`, `--test`, `--interface`, `--clean-code`, `--functional`, `--consistency`, `--defensive`, `--typescript`, `--project`, `--library-use`), scope flags (`--staged`, `--unpushed`, `--all`, `--changed`), `--quick`, `--multi`, `--re`, and `--readonly` from `$ARGUMENTS`. The remainder is the review target.
+
+If `--readonly` appears with `--re`, abort with `--readonly never fixes, so there is nothing to re-review; drop --re.`
 
 If `--quick` appears with any aspect flag or with `--multi`, abort with `--quick is a complete review preset; remove the aspect flags or --multi.` It may compose with a target, one scope flag, and `--re`.
 
@@ -179,8 +191,9 @@ Otherwise, resolve the scope:
 5. If `--all` was passed: resolved scope is `all`.
 6. If no scope flag was passed (default):
    - Run `git diff --cached --name-only`. If non-empty → resolved scope is `staged`.
-   - Otherwise → resolved scope is `changed`.
-   - Announce the resolution: `No scope flag — defaulting to --staged` or `No scope flag and nothing staged — defaulting to --changed`.
+   - Otherwise run `git diff --name-only`. If non-empty → resolved scope is `changed`.
+   - Otherwise resolve the unpushed range as in step 3. If it is non-empty and reliable → resolved scope is `unpushed`; otherwise abort: `Nothing staged, unstaged, or unpushed. Pass a target or --all.`
+   - Announce the resolution: `No scope flag — defaulting to --staged`, `No scope flag and nothing staged — defaulting to --changed`, or `No scope flag and a clean working tree — defaulting to --unpushed`.
 
 Compute the file list once based on resolved scope:
 - `staged` → `git diff --cached --name-only`
@@ -239,6 +252,8 @@ Before launching any review agent, invoke `review-tidy --fix` exactly once again
 | local path target | `<target> --fix` |
 | other target, such as a PR | `<resolved local source file list> --fix` |
 
+With `--readonly`, pass `--report` in place of `--fix` in every row. Nothing is edited; report its items under `Tidy notes` instead of as applied cleanup.
+
 Treat its combined output as a preflight cleanup summary, not as review findings. Report how many comments were removed or rewritten and what mechanical fixes were applied, and list the deferred items, but do not send those items through scoring or severity triage. Continue immediately when they find nothing.
 
 If a non-file target has no writable local source files, skip the cleanup and state that it requires a local checkout; do not turn that limitation into a review finding.
@@ -265,7 +280,7 @@ For every harness, retain full review reasoning effort. Give the reviewer this i
 - Always return a short coverage statement naming the behaviors traced, callers/dependencies and tests examined, and checks actually run. State any unexamined scope, checks not run, and material unresolved uncertainties; distinguish these from confirmed findings. Do not infer safety from missing evidence.
 - Return `No actionable findings.` if nothing survives, followed by the coverage statement and any limitations.
 
-After the agent returns, resolve any requested verification checks before final filtering, without launching more reviewers or scorers. Apply its `autofix` findings yourself after checking each still meets that test, and list them under `Applied automatically`; a finding that fails the test goes to its severity section instead. Run a `verify:` item's check first, in a disposable copy with the fix applied: for `verify: suite` the full test suite must pass under `timeout`; for `verify: mutation` the affected tests must pass, then fail once you break the behaviour they assert in the code under test (grep to confirm the break landed). An item whose check fails or cannot run goes to its severity section. Deduplicate the rest and render the surviving items under `Critical Issues (Must Fix)`, `Improvements (Should Fix)`, and `Suggestions (Nice to Have)`, omitting empty sections. Within a section, list `S` findings first, then `M`, then `L`, each prefixed with its effort tag (`[S]`, `[M]`, `[L]`). Explain what is wrong, why it matters, and how to fix it. Include the coverage statement and material limitations even when there are no findings. Do not show likelihood or blast-radius metadata and do not launch scorer agents. Then continue to Step 5.5.
+After the agent returns, resolve any requested verification checks before final filtering, without launching more reviewers or scorers. Under `--readonly`, render `autofix` findings in their severity section and skip the rest of this paragraph's autofix handling. Otherwise apply its `autofix` findings yourself after checking each still meets that test, and list them under `Applied automatically`; a finding that fails the test goes to its severity section instead. Run a `verify:` item's check first, in a disposable copy with the fix applied: for `verify: suite` the full test suite must pass under `timeout`; for `verify: mutation` the affected tests must pass, then fail once you break the behaviour they assert in the code under test (grep to confirm the break landed). An item whose check fails or cannot run goes to its severity section. Deduplicate the rest and render the surviving items under `Critical Issues (Must Fix)`, `Improvements (Should Fix)`, and `Suggestions (Nice to Have)`, omitting empty sections. Within a section, list `S` findings first, then `M`, then `L`, each prefixed with its effort tag (`[S]`, `[M]`, `[L]`). Explain what is wrong, why it matters, and how to fix it. Include the coverage statement and material limitations even when there are no findings. Do not show likelihood or blast-radius metadata and do not launch scorer agents. Then continue to Step 5.5.
 
 #### Comprehensive mode
 
@@ -321,6 +336,8 @@ When that reference is done, **come back here and do Steps 5.5 and 6** — the r
 
 ## Step 5.5: Snapshot the reviewed state
 
+Skip this step under `--readonly`.
+
 In both modes, after the output is rendered and any `autofix` items are applied, record what was reviewed so a re-review can find what changed since. In the session's scratch directory:
 
 - copy every existing file in the Step 3b file list to `cr-snapshot/<round>/`, keeping its repo-relative path;
@@ -330,6 +347,8 @@ In both modes, after the output is rendered and any `autofix` items are applied,
 Do not use `git stash`, commits or any other git write for this. The snapshot is local scratch, not history.
 
 ## Step 6: Offer to Fix
+
+Under `--readonly`, skip this step and run Step 6R.
 
 **This step is mandatory.** Rendering the review output is *not* the end of the workflow — do not end the turn after printing the findings. If there is at least one **Must Fix** or **Should Fix** finding, you MUST call the **AskUserQuestion tool** so the user picks a fix scope by selection instead of typing one out.
 
@@ -352,6 +371,18 @@ Build the options only from the `Critical Issues`, `Improvements`, and `Suggesti
 When the user selects a fix option, apply the fixes for exactly the chosen severity tier(s) — no more, no less. Record each finding's disposition in the snapshot's `findings.md`.
 
 Code written to fix a finding has not been reviewed. Without `--re`, end the run with a `Not yet reviewed` line naming the files the fixes changed, and suggest `/code-review --re`, which reviews only those changes.
+
+## Step 6R: Draft Feedback for the Author (`--readonly`)
+
+Do not ask a fix question, edit a file, or post anything: no `gh pr review`, `gh pr comment` or API write. The user edits the draft and posts it.
+
+Render a `Draft PR feedback` section after the review output, written to the author:
+
+- **Summary comment:** two to four sentences: what the change does well if anything, the count of Must Fix and Should Fix items, and whether it looks ready to merge once they are addressed.
+- **One inline comment per finding** in Must Fix, Should Fix and Nice to Have, in that order, headed `path:line`: what is wrong, the concrete consequence, and the suggested fix. Prefix Nice to Have items with `Nit:`. Leave out the `Improbable / Not Worth Handling` appendix and unverified claims.
+- **Tidy notes** from the preflight as `Nit:` comments, grouped where several share a cause.
+
+Line numbers must be from the PR's head so they anchor on GitHub. When the PR is not checked out, read each line from the diff's hunk headers, and flag any comment whose line could not be read from the diff. Also write the draft to the session's scratch directory as `pr-<number>-feedback.md` (or `review-feedback.md` for a non-PR target) and give its full path.
 
 ## Step 7: Re-Review the Fixes (`--re`)
 
@@ -438,6 +469,11 @@ Runs the same 10 review agents plus external reviews from every advisor `second-
 > /code-review --re
 
 Runs the review, offers the fix prompt (Step 6), and once fixes are applied, re-reviews only what they changed. It confirms each fixed finding is resolved and checks the new code with the aspects that change touches. A rename-only fix gets no sub-agents at all, and a small fix gets one reviewer. The loop continues until a re-review comes back with no Must Fix/Should Fix findings or the user declines to fix. Run `/code-review --re` later in the same conversation to re-review fixes made after the review ended.
+
+**Review someone else's PR without changing anything:**
+> /code-review 123 --readonly
+
+Reads PR #123 with `gh`, runs the cleanup in report-only mode and all 10 agents, applies nothing, and ends with a draft summary comment and one inline comment per finding for you to edit and post. Composes with `--quick` for a lighter pass.
 
 ## Troubleshooting
 
