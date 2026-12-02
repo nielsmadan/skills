@@ -1,6 +1,6 @@
 ---
 name: plan
-description: Lightweight planning workflow — run one short `blind-spots` round only when what the user wants is unclear, then plan read-only in-session when already on Opus or stronger, otherwise delegate planning to an Opus subagent (or adopt a plan already agreed in the conversation). With --plan-only, save the plan to a Markdown file and stop. With --complete, skip planning for work already done ad hoc and run only the finishing steps (QA, review, docs, commit, squash). Otherwise implement in auto mode after a single go-ahead gate, run QA and one `code-review --multi`, fix findings, repeat QA only after substantial code changes, update docs, and commit the task's work. The middle tier between "just do it" (tiny tasks) and `longshot` (multi-hour features). Never enters plan mode, so it sidesteps the plan-mode permission prompts. Use when the user invokes /plan, or wants a plan for a medium-sized task before implementing.
+description: Lightweight planning workflow — run one short `blind-spots` round only when what the user wants is unclear, then plan read-only in-session when already on Opus or stronger, otherwise delegate planning to an Opus subagent (or adopt a plan already agreed in the conversation). With --plan-only, save the plan to a Markdown file and stop. With --complete, skip planning for work already done ad hoc and run only the finishing steps (QA, review, docs, commit, squash). Otherwise check readiness, get one go-ahead, implement in auto mode, run QA and one `code-review --multi`, fix findings, repeat QA only after substantial code changes, update docs, and commit the task's work. The middle tier between "just do it" (tiny tasks) and `longshot` (multi-hour features). Never enters plan mode, so it sidesteps the plan-mode permission prompts. Use when the user invokes /plan, or wants a plan for a medium-sized task before implementing.
 argument-hint: '[--plan-only] [--review] [--complete] <task, or blank to infer from conversation>'
 effort: xhigh
 ---
@@ -9,8 +9,9 @@ effort: xhigh
 
 # Plan (middle tier)
 
-Produce a concrete implementation plan for a medium-sized task, then implement it
-after one approval gate, or save it to a file and stop with `--plan-only`.
+Produce a concrete implementation plan for a medium-sized task, verify readiness,
+then implement it after one approval gate. With `--plan-only`, save the plan to a
+file and stop.
 Deliberately lighter than `longshot` (no full up-front
 interview, per-task implementer subagents or rulings ledger) and
 heavier than just editing — the space where a plan helps but full ceremony is overkill.
@@ -51,7 +52,7 @@ The argument is the task. If blank, infer the task from the current conversation
   the remaining text is the task. It combines with `--review` in either order.
 - `--review` — after the plan is drafted, run `review-plan` (multi-agent) on it and
   fold the findings in before presenting for go-ahead. `review-plan` is already
-  multi-agent; there is no separate `--multi`. The final `code-review --multi`
+  multi-agent; there is no separate `--multi`. The final `code-review --multi --fix --re`
   runs regardless of this flag when implementing; `--plan-only` stops before it.
 - `--complete` — the work was already discussed and implemented in this session
   without the skill. Skip planning, the gate and implementation (Steps 1–5) and run
@@ -172,8 +173,8 @@ surface unresolved disagreements as open questions for the gate.
 
 Write the final plan to the path selected above. Make it self-contained: include
 the task statement, relevant requirements from the conversation, and the full
-plan skeleton. Include the QA, review, verification, documentation, and commit
-steps described in Step 4 as proposed future work, honoring the user's limits.
+plan skeleton. Include readiness, QA, review, verification, documentation, and
+commit steps from Step 4 as proposed future work, honoring the user's limits.
 Keep unresolved questions in the file and mark which ones block implementation.
 
 Exploration and optional review remain read-only; the plan file and its parent
@@ -182,9 +183,41 @@ then return its path with a brief summary and any blocking questions. Do not
 print the full plan inline, request implementation approval, or continue to
 Steps 4–9. A later request to implement the saved plan is a separate instruction.
 
-### Step 4: Present and STOP
+### Step 4: Check readiness and present for approval
 
-Print the plan inline, cleanly formatted, with the **Assumptions & open questions**
+Start checking prerequisites as soon as the task and its acceptance criteria
+identify them. Use the project's documented setup and exercise each required
+dependency from the session, checkout, or target that will use it. Use the
+smallest real operation that proves it works. If the final path needs code or a
+checkout that will exist only after approval, use the current baseline or a
+representative smoke test to prove the prerequisites. Record how to repeat the
+check in the final setup.
+
+- **Device testing.** Claim the intended target through Splashdown if the project
+  uses it. Build, install, and launch the current app on that target. Use the
+  project's device-control tool to perform an interaction and observe the result.
+  If the app needs a local backend, start the checkout's stack with its assigned
+  ports and verify a request from the app reaches that instance and succeeds.
+- **Crew coordination.** Send a setup-only message to each crew member the run
+  depends on and receive a reply through the routes the work will use. In a
+  Callboard group, @mention the recipient in each direction. An earlier exchange
+  counts if it exercised the same routes both ways.
+- **Other prerequisites.** Use judgment about what the task needs, such as a
+  baseline build or test, signing, test credentials, seed data, or a development
+  service. Verify the ones the run depends on.
+
+Keep setup reversible and within the task's authorized scope. Preserve tracked
+files and Git state unless the user has authorized a specific setup change. Save
+implementation edits and work briefs for after the go-ahead.
+
+Fix recoverable setup failures and repeat the affected checks. If a required
+prerequisite remains blocked, report the failed check, what's needed, and any
+workable alternative. Ask for implementation approval once the agreed plan's
+required checks pass. Carry the setup details into implementation and QA.
+Refresh checks affected by a plan change or expired resource before proceeding,
+and release claims and stop temporary services when the run no longer needs them.
+
+Print the plan and readiness results inline, with the **Assumptions & open questions**
 called out so the user can resolve them. If the Approach is marked "Close call", add
 one line offering to run `brainstorm` on that fork before going ahead. Run it only on
 the user's yes, in its embedded mode, then revise the plan around the chosen approach
@@ -194,9 +227,9 @@ plan; the go-ahead covers these finishing steps too, including staging and commi
 task's work on the current branch. Honor any explicit limit the user gives, such as "don't
 commit".
 
-**Hard gate:** do NOT begin implementing. Wait for an explicit go-ahead ("go", "yes",
-"proceed", or edits). This stop is load-bearing — in auto mode nothing else prevents
-you from barreling into implementation.
+**Hard gate:** wait for an explicit go-ahead ("go", "yes", "proceed") before beginning
+implementation. If the user revises the plan, repeat any affected readiness checks
+before presenting it again.
 
 ### Step 5: Implement on go-ahead
 
@@ -216,18 +249,16 @@ QA when consumer behavior changed.
 
 ### Step 7: Review once, fix, and verify
 
-Run `code-review --multi` over the complete task diff, including new files and any
+Run `code-review --multi --fix --re` over the complete task diff, including new files and any
 changes already committed during the task. Give it an explicit scope so unrelated
 work in the checkout stays outside the review. This is mandatory, even without
-`--review`; do not substitute `--quick`. Run one full code review only. After the
-fixes below, run `code-review --re` once in the same session: it reviews only
-what changed since the review, so the fix code does not go unreviewed. Fix what it
-finds without a further re-review.
+`--review`; do not substitute `--quick`. Run one full code review only. `--fix`
+fixes every finding, including lower-severity ones, without the fix prompt, and
+`--re` then reviews only what the fixes changed, once, and fixes what that finds.
 
-Fix every valid finding, including lower-severity ones, without another approval
-round. Record a concrete reason for any finding rejected as incorrect or
-inapplicable; do not silently defer valid findings. Run the project's formatter
-and relevant checks after fixes. Resolve all valid findings and check failures.
+Check the `Not fixed` list it ends with: each declined finding needs a concrete
+reason (incorrect, inapplicable, or a decision for the user); do not silently defer
+valid findings. Run the project's formatter and relevant checks after fixes. Resolve all valid findings and check failures.
 A genuine blocker must be reported explicitly; do not describe blocked work as
 complete.
 
@@ -285,9 +316,9 @@ finishing steps.
 
 User: "Plan adding a `--json` flag to export."
 
-Actions: the task and repo settle what is wanted, so skip `blind-spots` → the session (or, below Opus, one read-only subagent) drafts the approach → present the plan including
-QA, review, and docs → wait for approval → implement in the main session →
-`qa --fix` → one `code-review --multi` → fix findings → `code-review --re` of the fixes → verify → repeat QA only
+Actions: the task and repo settle what is wanted, so skip `blind-spots` → the session (or, below Opus, one read-only subagent) drafts the approach → run a baseline export smoke test → present the plan including
+readiness, QA, review, and docs → wait for approval → implement in the main session →
+`qa --fix` → one `code-review --multi --fix --re` (fixes findings, re-reviews the fixes) → verify → repeat QA only
 if the fixes substantially changed code → update usage docs and examples → `commit`
 → report changes, QA, each review finding's resolution, checks, docs, and commits.
 
@@ -301,7 +332,7 @@ answers, with the font-type choice left as an open question for the gate.
 User, after discussing and making a change without the skill: "/plan --complete"
 
 Actions: reconstruct requirements and scope from the conversation → state them
-→ `qa --fix` → one `code-review --multi` → fix findings → `code-review --re` →
+→ `qa --fix` → one `code-review --multi --fix --re` →
 verify → update docs → `commit` → `squash-commits <base>` if the ad-hoc work had
 already committed → report.
 

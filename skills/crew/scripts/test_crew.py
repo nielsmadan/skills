@@ -285,6 +285,15 @@ def test_join_and_status_name_the_crew_chat(invited, monkeypatch, capsys):
     assert "session lead-session · mode lead · chat group:crew-app" in out
 
 
+def test_a_crew_without_a_chat_names_none(crew_of_clones, monkeypatch, capsys):
+    lead = crew_of_clones["dev1"]
+    assert run(monkeypatch, lead, "init", "--session", "lead") == 0
+    assert "mode: lead\n" in capsys.readouterr().out
+
+    assert run(monkeypatch, lead, "status") == 0
+    assert "session lead · mode lead\n" in capsys.readouterr().out
+
+
 @pytest.fixture
 def dependency(tmp_path, crew_of_clones):
     dep = tmp_path / "dep"

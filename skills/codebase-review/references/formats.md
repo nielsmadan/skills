@@ -221,7 +221,7 @@ defaults:
   and keep internals out of README and agent files.
 - Behaviour you did not expect, in a test, probe or run, goes in the report as a possible
   finding, even when it looks like an artefact.
-- Run `code-review` over the batch: `--quick` for one or two small findings, comprehensive
+- Run `code-review --fix` over the batch: `--quick` for one or two small findings, comprehensive
   otherwise.
 ```
 

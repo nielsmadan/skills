@@ -14,11 +14,11 @@ not the change inside the dependency.
 
 From: <lead session name> · Lead checkout: <absolute path> · Integration branch: <I>
 Worker: <name> · Checkout: <absolute path> · Branch: <branch>
-Chat: group:<chat> (or manual relay) · Lead: @<lead handle> · Worker: @<worker handle>
+Lead session: <name> (<transport ID>, or manual relay) · Worker session: <name> (<transport ID>)
 Base: <I> must contain <sha>. Run `crew sync` first.
 Check command: <cmd> · Commit convention: <the repo's, e.g. feat/fix/chore, no scopes, no body>
 Approach: <per-item loop | plan | longshot | dependency>
-Report: <work folder>/reports/B-<n>.md, then post `@<lead handle> report <that path>` in the chat
+Report: <work folder>/reports/B-<n>.md, then send the lead `report <that path>`
 
 ## Rules
 - If an item's premise does not match the code, stop that item and report it. Do not adapt it.
@@ -60,20 +60,21 @@ Check after rebase: <command> → <summary line>, exit <code>
 
 ## Invite (a message, not a file)
 
-Sent by the lead to a session the user named for the crew, by callboard dm when it has a handle:
+Sent by the lead to a session the user named for the crew, through that session's transport:
 
 ```
-crew invite from @<lead handle>: join as <name>, <lead | peers> mode, chat group:<chat>.
-Run the crew skill's join: crew join <lead handle | lead checkout path> [--dependency] [--name <name>]
+crew invite from <lead session name> (<transport ID>): join as <name>, <lead | peers> mode.
+Run the crew skill's join: crew join <lead session name | lead checkout path> [--dependency] [--name <name>]
+baseline <sha>: <command> → <summary line>, exit <code>
 <one line on what the crew is working on, and this member's area or dependency>
 ```
 
-## Hello (a chat post, not a file)
+## Hello (a message, not a file)
 
-Posted in the crew chat, multi-line from stdin: `callboard group send <chat> < hello.txt`.
+Sent to the lead:
 
 ```
-@<lead handle> crew hello from <name> (<harness>)
+crew hello from <name> (<harness>, <transport ID>)
 checkout <absolute path> · branch <branch> @ <sha>
 check: <command> → <summary line>, exit <code>   (or: level with baseline <sha>, reused)
 ```

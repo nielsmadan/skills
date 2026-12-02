@@ -1,67 +1,84 @@
 ---
 name: check-agent-logs
-description: Search past Claude Code, Codex, Cursor CLI, Devin CLI, Droid, OpenCode, and Pi session logs to recover context from earlier work across the current project and sibling checkouts. Use when a bug, topic, or decision was handled in a previous session but its agent or checkout is unknown; when the user says "we fixed/discussed this before", "find the session where", "recover prior context", "check agent logs", "check Claude projects", "search past sessions/transcripts", or "which checkout was that in". Do not use for aggregate failure-pattern analysis; use review-logs for that.
+description: Search past Claude Code, Codex, Cursor CLI, Devin CLI, Droid, and Pi session logs to recover context from earlier work across the current project and sibling checkouts. Use when a bug, topic, or decision was handled in a previous session but its agent or checkout is unknown; when the user says "we fixed/discussed this before", "find the session where", "recover prior context", "check agent logs", "check Claude projects", "search past sessions/transcripts", or "which checkout was that in". Do not use for aggregate failure-pattern analysis; use review-logs for that.
 ---
 
 <!-- Generated from https://github.com/nielsmadan/agentic-coding — edits here are overwritten. -->
 
 # Check Agent Logs
 
-Recover prior context by searching stored agent transcripts, reading the relevant
-session, and continuing from its diagnosis or decision.
+Recover prior context by searching stored agent transcripts with the
+[`slimetrail`](https://github.com/nielsmadan/slimetrail) CLI, reading the relevant
+session, and continuing from its diagnosis or decision. If `slimetrail` is not on
+`PATH`, tell the user it needs installing; do not fall back to grepping the stores.
 
 ## Instructions
 
 ### 1. Choose a query and agents
 
-Use a distinctive regex such as an error string, symbol, ticket ID, or unusual
-phrase. With no agent selector, the script searches all agents. Selectors compose:
+Use a distinctive string such as an error message, symbol, ticket ID, or unusual
+phrase:
 
 ```bash
-python3 scripts/search_agent_logs.py "QUERY" [--claude] [--codex] [--cursor] [--devin] [--droid] [--opencode] [--pi] [--current] [--all]
+slimetrail search "QUERY" [--agent claude,codex,cursor,devin,droid,pi|current] [-i] [-E] [-w]
 ```
 
-- `--current` selects the harness running the skill.
-- `--all` and no selector both select all seven agents.
-- `--scope siblings` is the default project scope. `--scope current` searches
-  only the current checkout; `--scope all` searches every recorded project.
+- Matching is a **literal substring with smart case**: a query with an uppercase
+  letter is case-sensitive. Pass `-i` for case-insensitive, `-E` for a Rust regex
+  (no look-around or backreferences), `-w` for whole words. Put `--` before a query
+  that starts with `-`.
+- `--agent` takes a comma-separated list; without it all six agents are searched.
+  `--agent current` selects the harness running the skill (from `AGENT_HARNESS`).
+  OpenCode sessions are not searched.
+- `--scope siblings` is the default: the current checkout and its sibling
+  directories. `--scope current` searches only the current checkout; `--scope all`
+  searches every recorded project. `--cwd DIR` changes the reference directory.
 - `--app NAME` searches session cwd values containing `NAME` and overrides scope.
 - `--days N` limits the search to recently updated sessions.
 - **`--kind message` is the highest-value filter.** Every entry is classified as
   `message` (what was said), `tool` (calls and their output), or `meta`
-  (reasoning and summaries). Tool traffic dominates raw match counts — a real
-  session here matched 5117 times, of which 4668 were tool output — so search
+  (reasoning and summaries). Tool traffic dominates raw match counts, so search
   conversation first and widen to `--kind tool` only when hunting a command or
   a stack trace.
-- Results are ranked by weighted score (`message` 3, `meta` 2, `tool` 1, title 5),
-  highest first. `--sort recent` restores newest-first ordering.
-- `--format json` emits the same results as a machine-readable document; prefer it
-  when a script or another agent consumes the output rather than a human.
+- Text output lists the newest sessions first, each with its ref, title, cwd, last
+  update, match count, score and snippets. `--sort score` ranks by weighted
+  relevance (title 5, message 3, meta 2, tool 1) instead. `-l` prints only refs.
+- `--format json` emits a versioned envelope; prefer it when a script or another
+  agent consumes the output.
 
-Run `--help` for case, snippet, cwd, and result-limit controls.
+Run `slimetrail search --help` for result-limit, snippet and context controls.
+
+**Search coverage may be compact.** By default slimetrail does not search reasoning
+and searches only the last 2 KB of each tool result; such searches print a
+`search_coverage` or `coverage_excluded` notice. When a command's output or a
+stack trace should exist but does not match, tell the user that
+`slimetrail index --coverage full` makes all of it searchable (a slow rebuild of a
+large index) rather than concluding it is absent.
 
 ### 2. Read the candidate
 
-Results are newest-first and include a stable ref, title, cwd, branch when known,
-timestamps, source, and snippets. Read the most likely session:
+Read the most likely session by the ref the search printed:
 
 ```bash
-python3 scripts/search_agent_logs.py --read AGENT:SESSION_ID [--mode lite|full|log]
+slimetrail read AGENT:SESSION_ID [--mode lite|full|log]
 ```
 
 `--mode lite` is the default and prints conversation only; `full` adds reasoning
-and summaries, `log` adds all tool traffic. Sessions reach hundreds of thousands
-of characters, so reads are capped at `--max-chars` (200000 by default) and report
-what they withheld:
+and summaries, `log` adds all tool traffic. Claude's progress updates (the short
+status lines it shows while working) are stored as reasoning, so they appear only
+from `full` up. The text output is the transcript alone; the session's cwd, branch
+and title are in the search result, or in `--format json`.
+
+Sessions reach hundreds of thousands of characters, so reads are capped at
+`--max-chars` (200000 by default). A truncated page says on stderr:
 
 ```
-… truncated: 50000 of 374819 chars from offset 0. Continue with --offset 50000,
-  or --mode log for tool traffic.
+Transcript truncated; continue with --offset 200000
 ```
 
-Continue with the reported `--offset` rather than re-reading, and stay in `lite`
-unless the answer is genuinely in the tool output — `log` was 4.8x larger than
-`lite` on the same session.
+Continue with that `--offset` in the same mode rather than re-reading, and stay in
+`lite` unless the answer is genuinely in the tool output: `log` is often several
+times larger.
 
 **For one specific answer, distill instead of reading.** When the question is
 narrow (what was the fix, what was decided, why something was rejected) and
@@ -70,7 +87,7 @@ reads the session and only its answer enters your context; a 200k-char session
 came back in about 25 seconds.
 
 ```bash
-python3 scripts/search_agent_logs.py --read AGENT:SESSION_ID --max-chars 700000 \
+slimetrail read AGENT:SESSION_ID --max-chars 700000 \
   | tee "${TMPDIR:-/tmp}/session-ID.txt" \
   | distill "What did this session conclude about TOPIC? Quote the decisive sentences verbatim."
 ```
@@ -87,15 +104,12 @@ transcript directly instead; never add `--public` to a transcript.
 
 **Cursor transcripts are thinner than the others.** The Cursor CLI's transcript
 holds prompts, replies and tool calls but no tool output, so `--mode log` and
-`--kind tool` show what was run, never what it returned. Its cwd and title come
-from the CLI's chat metadata; subagent transcripts take their parent's cwd. Chats
-from the Cursor IDE are not searched.
+`--kind tool` show what was run, never what it returned. Chats from the Cursor IDE
+are not searched.
 
-**Devin sessions come from its `sessions.db`,** opened read-only so a running Devin
-is undisturbed. Devin stores each session as a tree that also holds streamed drafts
-and rebuilt prompts; only the branch it kept and its subagents' branches are read.
-A slash-command prompt shows as typed (`/plan …`) rather than the expanded skill
-text, and subagent tasks appear in their parent session.
+**Devin sessions come from its `sessions.db`,** read from a private snapshot so a
+running Devin is undisturbed. Only the chain Devin kept is read; reverted turns are
+excluded, and each subagent is its own child session, `devin:ID/AGENT`.
 
 Read more than one when attribution is ambiguous. Trust the printed `cwd` over
 encoded storage paths. Transcripts can contain secrets or PII; use them as
@@ -108,27 +122,28 @@ agent, title, and date when summarizing what was recovered.
 
 ### When sessions ran
 
-`--timeline` lists sessions active in a window instead of searching, oldest first,
-in local time. It takes the same agent and scope selectors and no query:
+`slimetrail timeline` lists sessions active in a window instead of searching. It
+takes the same agent and scope selectors and no query:
 
 ```bash
-python3 scripts/search_agent_logs.py --timeline --since 2026-11-02 [--until 2026-11-03] [--idle-minutes 30] [--format json]
+slimetrail timeline --since 2026-11-02 [--until 2026-11-03] [--idle-minutes 30] --format json
 ```
 
-Each session is split into active spans wherever its log goes quiet for longer than
-`--idle-minutes`; a span's prompt count covers only human prompts, so a span with
-none was driven by another session, a scheduled wake-up or a compaction. A bare
-`--until` date includes that whole day, and `--days N` can stand in for `--since`.
-The footer merges overlapping sessions into one active total per day. Claude
-subagent transcripts are skipped, since their parent session already covers them.
-Cursor records only each prompt's minute and the chat's last update, so its spans
-miss the time spent between prompts and its active time is a lower bound.
+Each session's `spans` split its activity wherever the log goes quiet for longer
+than `--idle-minutes`; a span's `prompts` counts only human prompts, so a span with
+none was driven by another session, a scheduled wake-up or a compaction.
+`daily_active_minutes` merges overlapping sessions into one active total per day.
+A bare `--until` date includes that whole day, and `--days N` can stand in for
+`--since`. Times are UTC; `--time-zone` sets the zone for bare dates and the daily
+totals. A `timeline_missing_timestamps` diagnostic only means some records carried
+no timestamp; it marks the result incomplete but loses no session.
 
 ### 4. Widen only as needed
 
 If nothing matches, try an alternate query, remove `--days`, use `--app NAME`,
-then use `--scope all`. Do not make an aggregate claim when the script reports an
-incomplete search because an agent source was unavailable.
+then use `--scope all`; an empty siblings-scope result says so with a
+`siblings_scope` notice. Do not make an aggregate claim when the search reports
+itself incomplete (exit 1, `search incomplete` in text, `incomplete: true` in JSON).
 
 ## Examples
 
@@ -136,31 +151,43 @@ incomplete search because an agent source was unavailable.
 
 User: "The KeyboardShortcut crash is back; didn't we fix it before?"
 
-1. Run `python3 scripts/search_agent_logs.py "KeyboardShortcut" --app juggler`.
-2. Read the best hit with `--read codex:019...`.
+1. Run `slimetrail search KeyboardShortcut --app juggler --kind message`.
+2. Read the best hit with `slimetrail read codex:019...`.
 3. Apply the recovered fix and cite that session.
 
 ### Search only the invoking harness
 
 User: "Find the session where this agent discussed the schema migration."
 
-Run `python3 scripts/search_agent_logs.py "schema migration" --current --scope all`.
+Run `slimetrail search -i "schema migration" --agent current --scope all`.
 
 ## Troubleshooting
 
-### `--current` cannot identify the harness
+### `index_required`
 
-Run through the repository's normal agent wrapper, which sets `AGENT_HARNESS`, or
-replace `--current` with an explicit agent selector.
+The named agents have more unindexed history than a query builds inline, so their
+newest sessions are missing or stale. Ask the user to run `slimetrail index`, which
+can take minutes on a large backlog, then search again.
 
-### A provider is unavailable
+### `refresh_in_progress` or `coverage_rebuild_pending`
 
-Use another selector only if the user intends a narrower search. An all-agent
-search reports missing stores as incomplete; do not treat an empty result as proof
-that the context never existed.
+Another slimetrail process is refreshing, or a coverage change has not been rebuilt.
+The result is usable but incomplete. Retry later for the first; for the second, ask
+the user to run `slimetrail index`.
+
+### `--agent current` fails
+
+`AGENT_HARNESS` is unset or names an agent slimetrail does not read. Run through the
+repository's normal agent wrapper, or name the agents explicitly with `--agent`.
+
+### A store is unavailable
+
+Diagnostics on stderr name the agent and store. Narrow `--agent` only if the user
+intends a narrower search; do not treat an incomplete empty result as proof that the
+context never existed.
 
 ### Results are noisy
 
-Use a more distinctive query, `--days N`, or `--app NAME`. The current session may
-match because it contains the user's search phrase; prefer an older result whose
-title and snippets describe the actual prior work.
+Use a more distinctive query, `--kind message`, `--days N`, or `--app NAME`. The
+current session may match because it contains the user's search phrase; prefer an
+older result whose title and snippets describe the actual prior work.

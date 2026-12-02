@@ -112,8 +112,11 @@ relevant local changes; a commit hash alone does not identify a modified build.
 
 Create the run directory `$QA_EVIDENCE_DIR/<project>/<feature-slug>/`, with
 `${TMPDIR:-/tmp}/qa` standing in for `$QA_EVIDENCE_DIR` when it is unset. `<project>`
-is the project's name (the repo name, without worktree or checkout suffixes such as
-`-dev2`). `<feature-slug>` names what is being QA'd in at most five lowercase words
+comes from directory names, never from the git remote or a package manifest: when the
+checkout sits in a folder that holds several checkouts of the same repo
+(`~/work/shop/app1`, `~/work/shop/app2`), it is that folder's name (`shop`); otherwise
+it is the checkout directory's name without worktree or checkout suffixes such as
+`-dev2`. `<feature-slug>` names what is being QA'd in at most five lowercase words
 joined by hyphens, no spaces or dates: `codex-setup-dialog`, `csv-export-errors`. If
 that directory already holds an earlier run, use `<feature-slug>-2`, `-3` and so on;
 never write into or overwrite an earlier run. Keep this separate from disposable

@@ -1,7 +1,7 @@
 ---
 name: code-review
 description: Clean up comments and mechanical loose ends, then review code with comprehensive and quick modes. Use when reviewing code changes, PRs, or specific files for quality, bugs, and best practices; `--readonly` reviews someone else's PR without changing anything and drafts feedback for its author.
-argument-hint: '[target] [--quick] [--correctness] [--logic] [--architecture] [--security] [--performance] [--history] [--test] [--interface] [--clean-code] [--functional] [--consistency] [--defensive] [--typescript] [--project] [--library-use] [--staged] [--unpushed] [--all] [--changed] [--multi] [--re] [--readonly]'
+argument-hint: '[target] [--quick] [--correctness] [--logic] [--architecture] [--security] [--performance] [--history] [--test] [--interface] [--clean-code] [--functional] [--consistency] [--defensive] [--typescript] [--project] [--library-use] [--staged] [--unpushed] [--all] [--changed] [--multi] [--re] [--fix] [--readonly]'
 effort: high
 ---
 
@@ -65,10 +65,13 @@ Flag parsing, scope resolution, and the preflight cleanup (Steps 1–3b.6) need 
 /code-review --multi --architecture   # Architecture only + external advisors
 /code-review --all --multi            # Whole repo + external opinions
 /code-review --re                     # Review, then re-review only what the fixes changed
+/code-review --fix                    # Review, then fix everything without asking
 /code-review 123 --readonly           # Review someone else's PR without changing any file; drafts comments for the author
 ```
 
 `--re` composes with comprehensive aspect selections, `--quick`, scope flags, or `--multi`. Invoked after an earlier review in the same conversation, it reviews only what changed since that review (Step 7) instead of starting over.
+
+`--fix` answers Step 6's fix prompt with "Fix everything" without asking, for unattended runs and calling skills. It composes with every mode, aspect, scope flag, `--multi` and `--re`, but not with `--readonly`.
 
 ## Review Modes
 
@@ -166,9 +169,11 @@ Search for and identify all files related to "$ARGUMENTS". Use Glob and Grep to 
 
 If the removed `--comments` aspect flag is passed, abort with `Comment cleanup now runs automatically before every code review. Use review-comments directly for a standalone comment report.`
 
-Strip aspect flags (`--correctness`, `--logic`, `--architecture`, `--security`, `--performance`, `--history`, `--test`, `--interface`, `--clean-code`, `--functional`, `--consistency`, `--defensive`, `--typescript`, `--project`, `--library-use`), scope flags (`--staged`, `--unpushed`, `--all`, `--changed`), `--quick`, `--multi`, `--re`, and `--readonly` from `$ARGUMENTS`. The remainder is the review target.
+Strip aspect flags (`--correctness`, `--logic`, `--architecture`, `--security`, `--performance`, `--history`, `--test`, `--interface`, `--clean-code`, `--functional`, `--consistency`, `--defensive`, `--typescript`, `--project`, `--library-use`), scope flags (`--staged`, `--unpushed`, `--all`, `--changed`), `--quick`, `--multi`, `--re`, `--fix`, and `--readonly` from `$ARGUMENTS`. The remainder is the review target.
 
 If `--readonly` appears with `--re`, abort with `--readonly never fixes, so there is nothing to re-review; drop --re.`
+
+If `--readonly` appears with `--fix`, abort with `--readonly never fixes; drop --fix.`
 
 If `--quick` appears with any aspect flag or with `--multi`, abort with `--quick is a complete review preset; remove the aspect flags or --multi.` It may compose with a target, one scope flag, and `--re`.
 
@@ -366,11 +371,13 @@ AskUserQuestion takes at most 4 options, so when all tiers are populated drop th
 
 Skip this step entirely (no prompt) only when there are no Must Fix and no Should Fix findings — a run that surfaced nothing but suggestions has nothing worth gating on.
 
+**Under `--fix`, do not ask.** Apply "Fix everything" whenever there is at least one finding in `Critical Issues`, `Improvements` or `Suggestions`, including a run with only suggestions. Before fixing each one, re-read its code: if the premise does not hold, or the fix needs a decision only the user can make (a product behaviour, a public interface, a data format), do not apply it; record it as `declined` with a one-line reason and list it under `Not fixed` in the output. Announce `--fix: fixing all N findings` before starting.
+
 Build the options only from the `Critical Issues`, `Improvements`, and `Suggestions` sections. `Applied automatically` items are already done and are never offered. **Never include `Improbable / Not Worth Handling` items** — not even under "Fix everything". Step 4.5 already judged them not worth doing, and offering to fix them reintroduces exactly the noise the appendix exists to remove.
 
 When the user selects a fix option, apply the fixes for exactly the chosen severity tier(s) — no more, no less. Record each finding's disposition in the snapshot's `findings.md`.
 
-Code written to fix a finding has not been reviewed. Without `--re`, end the run with a `Not yet reviewed` line naming the files the fixes changed, and suggest `/code-review --re`, which reviews only those changes.
+Code written to fix a finding has not been reviewed. Without `--re`, or after the last re-review a `--fix` run allows (Step 7d), end the run with a `Not yet reviewed` line naming the files the fixes changed, and suggest `/code-review --re`, which reviews only those changes.
 
 ## Step 6R: Draft Feedback for the Author (`--readonly`)
 
@@ -438,6 +445,8 @@ Every re-review brief (or your own check) gets:
 
 Render a `Re-review of fixes` section listing each fixed finding as `resolved` or `not resolved`, then any new findings in the usual severity sections. Take a new Step 5.5 snapshot, then run Step 6 as normal. The loop ends when a re-review has no Must Fix or Should Fix findings, or the user picks "Don't fix anything".
 
+Under `--fix` nobody can stop the loop, so it runs one re-review only: fix its findings as Step 6 describes, then end with the `Not yet reviewed` line for those fixes instead of re-reviewing again.
+
 ## Examples
 
 **Clean up, then review the default scope with all 10 agents:**
@@ -469,6 +478,11 @@ Runs the same 10 review agents plus external reviews from every advisor `second-
 > /code-review --re
 
 Runs the review, offers the fix prompt (Step 6), and once fixes are applied, re-reviews only what they changed. It confirms each fixed finding is resolved and checks the new code with the aspects that change touches. A rename-only fix gets no sub-agents at all, and a small fix gets one reviewer. The loop continues until a re-review comes back with no Must Fix/Should Fix findings or the user declines to fix. Run `/code-review --re` later in the same conversation to re-review fixes made after the review ended.
+
+**Review and fix without being asked:**
+> /code-review --fix --re
+
+Runs the review and fixes every finding in the three severity sections without the fix prompt, declining with a reason any whose premise fails or that needs the user's decision. Then re-reviews the fixes once and fixes what that finds. Calling skills use `--fix` when no one is there to answer the prompt.
 
 **Review someone else's PR without changing anything:**
 > /code-review 123 --readonly

@@ -1,6 +1,6 @@
 ---
 name: longshot
-description: Run a long autonomous build session from a brief — interview the user with `blind-spots`, prepare the plan and review it with `review-plan`, and wait for explicit final approval to start implementation. Only then decide later ambiguities as recorded rulings and execute without check-ins. Per task a fresh implementer subagent, an independent spec+quality reviewer, a fix loop, then whole-feature QA and a whole-branch review, the plan harvested into the repo's docs and deleted, the run's commits squashed, and a handoff report with rulings and deferred questions. Use when the user says "longshot", "work on this independently", "run with this", "ask me everything up front then go", "I'll be away", or hands over a multi-hour feature or package to build end to end. Do NOT use for a single small change — use `plan` for that.
+description: Run a long autonomous build session from a brief — interview the user with `blind-spots`, prepare the plan and review it with `review-plan`, verify readiness, and wait for explicit final approval to start implementation. Only then decide later ambiguities as recorded rulings and execute without check-ins. Per task a fresh implementer subagent, an independent spec+quality reviewer, a fix loop, then whole-feature QA and a whole-branch review, the plan harvested into the repo's docs and deleted, the run's commits squashed, and a handoff report with rulings and deferred questions. Use when the user says "longshot", "work on this independently", "run with this", "ask me everything up front then go", "I'll be away", or hands over a multi-hour feature or package to build end to end. Do NOT use for a single small change — use `plan` for that.
 argument-hint: '[--plan FILE] [--no-worktree] [--repos a,b] (brief, or blank to take it from the conversation)'
 effort: high
 ---
@@ -12,12 +12,12 @@ effort: high
 Take a brief, settle its consequential decisions with the user, prepare the plan,
 then get final approval to start implementation and build without check-ins.
 
-**Preparation needs the user; implementation is autonomous.** Until the Phase 2
-start gate is approved, stay read-only and wait for answers to every question you
-ask. Silence, an empty tool response, a preselected recommendation, elapsed time,
-and the initial longshot invocation are never answers or start approval. The
-autonomous contract below applies only after that gate, including its stop rules
-and troubleshooting advice.
+**Preparation needs the user; implementation is autonomous.** Use preparation
+for recon, planning, and readiness setup. Wait for answers to every question you
+ask and keep implementation behind the Phase 2 start gate. Silence, an empty tool
+response, a preselected recommendation, elapsed time, and the initial longshot
+invocation are never answers or start approval. The autonomous contract below
+applies only after that gate, including its stop rules and troubleshooting advice.
 
 A fresh longshot run needs its own start approval; a previous run's ledger does
 not authorize new scope.
@@ -32,15 +32,16 @@ confirmation.
 
 State it back to the user at the implementation start gate, verbatim in substance:
 
-1. **Every question up front.** Finish the interrogation and planning, then wait for
-   the user's final go-ahead. Announce implementation starting; only then are there
-   no more questions except the four stops below.
+1. **Every question up front.** Finish the interrogation, planning, and readiness
+   checks, then wait for the user's final go-ahead. After announcing that
+   implementation is starting, ask questions only at the four stops below.
 2. **Rulings, not stalls.** Every conflict, gap, plan defect or judgment call gets
    decided and written to the ledger as
    `Ruling: <decision> — <why> — <cost if wrong>`.
 3. **Milestone pings only.** One line per completed task. Never a question, never a
    progress summary, never "should I continue?".
-4. **Nothing is pushed.** Nothing outside the repos named in the brief is touched.
+4. **Nothing is pushed.** Repo writes stay within the agreed writable checkouts.
+   Test setup uses resources scoped to the task.
 
 **After implementation starts, four things stop the run:** an irreversible or
 destructive operation; a security-sensitive action; a side effect outside the work
@@ -103,7 +104,8 @@ Once a question is asked, keep it pending until the user answers or explicitly
 asks you to choose. These are required decisions, not optional preferences with
 timeout defaults. An asynchronous question tool returning means the question was
 sent; it does not mean the user submitted the selected option. Continue independent
-read-only work while waiting; if none remains, yield with the questions pending.
+recon or readiness checks whose scope is settled while waiting. If none remains,
+yield with the questions pending.
 Never turn an unanswered question into a ruling to close the frontier.
 
 "Use your recommendations" settles the questions it refers to. Recompute the
@@ -166,19 +168,55 @@ Longshot owns the final start gate; nested planning and review workflows must st
 read-only and return here without implementing. Any new consequential decision
 returns to Phase 1. Resolving it does not itself approve implementation.
 
+### Readiness check
+
+Start checking prerequisites as soon as the task and its acceptance criteria
+identify them. Use the project's documented setup and exercise each required
+dependency from the session, checkout, or target that will use it. Use the
+smallest real operation that proves it works. If the final path needs code or a
+checkout that will exist only after approval, use the current baseline or a
+representative smoke test to prove the prerequisites. Record how to repeat the
+check in the final setup.
+
+- **Device testing.** Claim the intended target through Splashdown if the project
+  uses it. Build, install, and launch the current app on that target. Use the
+  project's device-control tool to perform an interaction and observe the result.
+  If the app needs a local backend, start the checkout's stack with its assigned
+  ports and verify a request from the app reaches that instance and succeeds.
+- **Crew coordination.** Send a setup-only message to each crew member the run
+  depends on and receive a reply through the routes the work will use. In a
+  Callboard group, @mention the recipient in each direction. An earlier exchange
+  counts if it exercised the same routes both ways.
+- **Other prerequisites.** Use judgment about what the task needs, such as a
+  baseline build or test, signing, test credentials, seed data, or a development
+  service. Verify the ones the run depends on.
+
+Keep setup reversible and within the task's authorized scope. Preserve tracked
+files and Git state unless the user has authorized a specific setup change. Save
+implementation edits and work briefs for after the go-ahead.
+
+Fix recoverable setup failures and repeat the affected checks. If a required
+prerequisite remains blocked, report the failed check, what's needed, and any
+workable alternative. Ask for implementation approval once the agreed plan's
+required checks pass. Carry the setup details into implementation and QA.
+Refresh checks affected by a plan change or expired resource before proceeding,
+and release claims and stop temporary services when the run no longer needs them.
+
 ### Final gate — start implementation
 
 Present the settled decisions, the concrete plan, writable repo boundaries,
-definition of done, and the contract above. Say that preparation is complete and
-ask **"Start implementation with this plan? After you approve, you can leave it
-running; I'll handle later decisions and report milestones."** Then wait for an
-explicit reply. This is the single final confirmation that the user is done
-attending preparation, even when the original brief settled every decision.
+definition of done, readiness results, and the contract above. Say that
+preparation is complete and ask **"Start implementation with this plan? After
+you approve, you can leave it running. I'll handle later decisions and report
+milestones."** Then wait for an explicit reply. This is the single final
+confirmation that the user is done attending preparation, even when the original
+brief settled every decision.
 
 A clear "yes", "looks good", "go ahead", or equivalent in response to this gate
 starts implementation immediately; do not ask again. If the reply changes scope
-or leaves a consequential choice unresolved, settle it and present the revised
-gate. Earlier answers to interview questions do not count as approval of this gate.
+or leaves a consequential choice unresolved, settle it, repeat any affected
+readiness checks, and present the revised gate. Earlier answers to interview
+questions do not count as approval of this gate.
 
 After approval, announce **"Implementation is starting. Up-front questions are
 complete; you can leave this running. I'll decide later details and send milestone
@@ -385,15 +423,15 @@ integration surfaces (3 `Explore` agents) → answer the killed-sessions questio
 a recommendation, then `blind-spots`: round 1 asks the questions answerable now
 (repo boundary, protocol scope, what "integrate" means, …), round 2 the
 two that only became questions once protocol scope was settled → validate the plan
-against the repo → `review-plan` over it → present the final plan and contract → wait for start approval →
+against the repo → `review-plan` over it → run the three repos' baseline checks →
+present the final plan, readiness results, and contract → wait for start approval →
 announce implementation starting → worktree per consumer repo → 6 tasks through
 the loop with pings → `qa --fix` over the whole feature → whole-branch review +
 contract-coherence pass + fix wave → handoff.
 
 Result: three branches ready to integrate, a rulings ledger explaining every decision
-made in the user's absence, one XCTest run flagged as theirs to do, and each branch's
-history squashed to a few commits. Zero required user turns between start approval
-and the report.
+made in the user's absence, and each branch's history squashed to a few commits.
+Zero required user turns between start approval and the report.
 
 ### Example: unanswered choices in an asynchronous prompt
 
@@ -401,10 +439,11 @@ The agent asks whether a file contains a complete prompt or reusable instruction
 and whether redirected stdin should be read automatically. Both have recommended
 options, but the user has not replied. The question tool returns immediately.
 
-Actions: keep both questions pending; do only independent read-only work, then
-yield. If the user says "use both recommendations", record those answers and
-finish any dependent questions and planning. Present the final start gate and
-wait. Once the user approves that gate, announce implementation and proceed.
+Actions: keep both questions pending, continue any independent recon or readiness
+checks, then yield. If the user says "use both recommendations", record those
+answers and finish dependent questions, planning, and readiness checks. Present
+the final start gate and wait. Once the user approves, announce implementation
+and proceed.
 
 ### Example: too small for longshot
 

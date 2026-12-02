@@ -189,7 +189,7 @@ def cmd_init(args):
     save_state(git, {"role": "lead", "integration_branch": branch, "lead_session": session,
                      "chat": chat, "mode": mode, "lead_path": str(git.cwd), "members": members})
     print(f"{host_word(mode)}: {git.cwd} · integration branch: {branch} · session: {session or '(unset)'}")
-    print(f"mode: {mode} · chat: {chat_ref(chat)}")
+    print(f"mode: {mode}{chat_suffix(chat)}")
     print(f"tip: {git.out('rev-parse', '--short', branch)}")
     folder = work_folder(git)
     for sub in ("briefs", "reports"):
@@ -197,8 +197,8 @@ def cmd_init(args):
     print(f"work folder: {folder}")
 
 
-def chat_ref(chat):
-    return f"group:{chat}" if chat else "(unset)"
+def chat_suffix(chat):
+    return f" · chat group:{chat}" if chat else ""
 
 
 def host_word(mode):
@@ -327,7 +327,7 @@ def cmd_join(args):
               f"{lead_state['integration_branch']}")
         print(f"sync: {catch_up(worker, tip, rebase=False)}")
     print(f"HEAD {worker.out('rev-parse', '--short', 'HEAD')}")
-    print(f"mode {mode} · chat {chat_ref(lead_state.get('chat'))}")
+    print(f"mode {mode}{chat_suffix(lead_state.get('chat'))}")
 
 
 def register_self(lead, state, name, path, dependency):
@@ -478,8 +478,8 @@ def cmd_status(args):
         head = here.out("rev-parse", "HEAD")
         mode = lead_state.get("mode", "lead")
         print(f"worker {state['name']} · {host_word(mode)} {lead_path} · "
-              f"session {lead_state.get('lead_session') or '(unset)'} · mode {mode} · "
-              f"chat {chat_ref(lead_state.get('chat'))}")
+              f"session {lead_state.get('lead_session') or '(unset)'} · mode {mode}"
+              f"{chat_suffix(lead_state.get('chat'))}")
         dirty = " · dirty" if is_dirty(here) else ""
         if member["kind"] == "dependency":
             print(f"branch {current_branch(here)} @ {head[:9]} · dependency, lead tested {member['tested'][:9]}{dirty}")
@@ -492,7 +492,7 @@ def cmd_status(args):
     base = here.out("rev-parse", branch)
     mode = state.get("mode", "lead")
     print(f"{host_word(mode)} {here.cwd} · {branch} @ {base[:9]} · session {state.get('lead_session') or '(unset)'} · "
-          f"mode {mode} · chat {chat_ref(state.get('chat'))}")
+          f"mode {mode}{chat_suffix(state.get('chat'))}")
     for name, member in sorted(state["members"].items()):
         path = Path(member["path"])
         if not path.exists():
@@ -542,8 +542,8 @@ def parse_args(argv):
 
     p = sub.add_parser("init", help="make this checkout the lead")
     p.add_argument("--branch", help="integration branch (default: the current branch)")
-    p.add_argument("--session", help="the lead's callboard handle, for workers to message")
-    p.add_argument("--chat", help="the crew's callboard group, without the group: prefix")
+    p.add_argument("--session", help="the lead's session name or handle, for workers to message")
+    p.add_argument("--chat", help="the crew's group chat, if it has one, without the group: prefix")
     p.add_argument("--mode", choices=["lead", "peers"],
                    help="lead: the lead assigns work; peers: members claim aspects, this checkout only integrates")
     p.set_defaults(func=cmd_init)
