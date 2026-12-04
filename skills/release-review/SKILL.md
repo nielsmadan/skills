@@ -191,7 +191,7 @@ On yes:
 2. Deliver it as `crew`'s "Lead: the loop" describes; reports come back to `reports/B-n.md`.
    For a large, mostly ruled remainder, use `longshot` with the changes document as the brief.
 
-   **Bigger changes go through `plan` or `longshot`.** An entry that spans several areas,
+   **Bigger changes go through `chipshot` or `longshot`.** An entry that spans several areas,
    changes a shared interface, or costs more than about half a day goes alone in its brief,
    marked `Approach: plan`, or `Approach: longshot` for multi-hour work. The implementer
    session runs that skill on the brief instead of implementing it directly.

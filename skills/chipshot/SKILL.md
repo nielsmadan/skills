@@ -1,13 +1,13 @@
 ---
-name: plan
-description: Lightweight planning workflow — run one short `blind-spots` round only when what the user wants is unclear, then plan read-only in-session when already on Opus or stronger, otherwise delegate planning to an Opus subagent (or adopt a plan already agreed in the conversation). With --plan-only, save the plan to a Markdown file and stop. With --complete, skip planning for work already done ad hoc and run only the finishing steps (QA, review, docs, commit, squash). Otherwise check readiness, get one go-ahead, implement in auto mode, run QA and one `code-review --multi`, fix findings, repeat QA only after substantial code changes, update docs, and commit the task's work. The middle tier between "just do it" (tiny tasks) and `longshot` (multi-hour features). Never enters plan mode, so it sidesteps the plan-mode permission prompts. Use when the user invokes /plan, or wants a plan for a medium-sized task before implementing.
+name: chipshot
+description: Lightweight planning workflow — run one short `blind-spots` round only when what the user wants is unclear, then plan read-only in-session when already on Opus or stronger, otherwise delegate planning to an Opus subagent (or adopt a plan already agreed in the conversation). With --plan-only, save the plan to a Markdown file and stop. With --complete, skip planning for work already done ad hoc and run only the finishing steps (QA, review, docs, commit, squash). Otherwise check readiness, get one go-ahead, implement in auto mode, run QA and one `code-review --multi`, fix findings, repeat QA only after substantial code changes, update docs, and commit the task's work. The middle tier between "just do it" (tiny tasks) and `longshot` (multi-hour features). Never enters plan mode, so it sidesteps the plan-mode permission prompts. Use when the user invokes /chipshot, or wants a plan for a medium-sized task before implementing.
 argument-hint: '[--plan-only] [--review] [--complete] <task, or blank to infer from conversation>'
 effort: xhigh
 ---
 
 <!-- Generated from https://github.com/nielsmadan/agentic-coding — edits here are overwritten. -->
 
-# Plan (middle tier)
+# Chipshot (middle-tier planning)
 
 Produce a concrete implementation plan for a medium-sized task, verify readiness,
 then implement it after one approval gate. With `--plan-only`, save the plan to a
@@ -33,12 +33,12 @@ The argument is the task. If blank, infer the task from the current conversation
 ## Usage
 
 ```
-/plan add a --json flag to the export command    # plan a stated task
-/plan                                            # plan the task from context, or adopt a plan agreed above
-/plan --review <task>                            # plan, then multi-agent review before the gate
-/plan --plan-only <task>                         # save the plan to a file and stop
-/plan --plan-only --review <task>                # review the plan, then save it and stop
-/plan --complete                                 # finish ad-hoc work already done: QA, review, docs, commit, squash
+/chipshot add a --json flag to the export command    # plan a stated task
+/chipshot                                            # plan the task from context, or adopt a plan agreed above
+/chipshot --review <task>                            # plan, then multi-agent review before the gate
+/chipshot --plan-only <task>                         # save the plan to a file and stop
+/chipshot --plan-only --review <task>                # review the plan, then save it and stop
+/chipshot --complete                                 # finish ad-hoc work already done: QA, review, docs, commit, squash
 ```
 
 ## Flags
@@ -78,7 +78,7 @@ Step 6:
    the `HEAD` before the task's first commit. Work from other sessions in the
    checkout stays out of scope.
 3. **Check the work is actually done.** If nothing was implemented, say so and
-   offer a normal `/plan` instead. If something agreed in the conversation is
+   offer a normal `/chipshot` instead. If something agreed in the conversation is
    visibly missing, list it and ask whether to implement it first or finish
    without it. Otherwise do not stop.
 4. **State the setup in a few lines** — task, requirements, files, base commit if
@@ -322,14 +322,14 @@ readiness, QA, review, and docs → wait for approval → implement in the main 
 if the fixes substantially changed code → update usage docs and examples → `commit`
 → report changes, QA, each review finding's resolution, checks, docs, and commits.
 
-User: "/plan make the command bar configurable like the other components"
+User: "/chipshot make the command bar configurable like the other components"
 
 Actions: exploring shows that "command bar" could mean the palette or the toolbar,
 and that "configurable" could cover appearance or behaviour → one embedded
 `blind-spots` round on what is meant and what is in scope → draft the plan from the
 answers, with the font-type choice left as an open question for the gate.
 
-User, after discussing and making a change without the skill: "/plan --complete"
+User, after discussing and making a change without the skill: "/chipshot --complete"
 
 Actions: reconstruct requirements and scope from the conversation → state them
 → `qa --fix` → one `code-review --multi --fix --re` →

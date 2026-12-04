@@ -17,7 +17,7 @@ Worker: <name> · Checkout: <absolute path> · Branch: <branch>
 Lead session: <name> (<transport ID>, or manual relay) · Worker session: <name> (<transport ID>)
 Base: <I> must contain <sha>. Run `crew sync` first.
 Check command: <cmd> · Commit convention: <the repo's, e.g. feat/fix/chore, no scopes, no body>
-Approach: <per-item loop | plan | longshot | dependency>
+Approach: <per-item loop | chipshot | longshot | dependency>
 Report: <work folder>/reports/B-<n>.md, then send the lead `report <that path>`
 
 ## Rules

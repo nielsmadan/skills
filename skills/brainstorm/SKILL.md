@@ -26,7 +26,7 @@ this skill.
 ## Embedded use
 
 When another workflow invokes this skill on a fork in its own work (`longshot`'s
-approach step, or `plan` after the user accepts its offer):
+approach step, or `chipshot` after the user accepts its offer):
 
 - Skip step 1. The caller's brief and definition of done are the brief; do not
   re-interview.
@@ -137,7 +137,7 @@ not reject, so every choice you made goes in that last line.
 Once the user picks:
 
 - **Implementation work:** restate the chosen approach and its settled decisions in a
-  few lines, then hand off: `plan` for a medium task, `longshot` if they are handing it
+  few lines, then hand off: `chipshot` for a medium task, `longshot` if they are handing it
   over. Carry the brief forward so the next skill does not re-interview.
 - **Anything else** (a decision, writing, business, personal): the presented approaches
   are the deliverable. Stop there.
@@ -164,7 +164,7 @@ to three. The SSE critic finds the nginx config buffers responses (at risk, with
 file:line); the polling critic shows 15-second polling with ETags meets the criterion at
 current load.
 Result: polling recommended with SSE as the upgrade path. The user picks it, and it
-goes to `plan` with the brief attached.
+goes to `chipshot` with the brief attached.
 
 ### Example 2: a non-code problem
 

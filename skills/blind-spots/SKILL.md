@@ -156,7 +156,7 @@ confirmation or hand off to another workflow.
 their answers, compactly, in the user's own terms — and ask the user to confirm it
 matches what they meant.
 
-On confirmation, hand off rather than sprawling into implementation: `plan` for a
+On confirmation, hand off rather than sprawling into implementation: `chipshot` for a
 medium task, `longshot` if they are handing it over and leaving, a heavier planning
 workflow for an architectural change. For a research brief, return it for the requested
 research. Write the understanding to a file only if asked.

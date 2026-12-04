@@ -4,10 +4,10 @@ Full prompt templates for the reviewers and nested workflows selected in Step 3.
 
 ## External Opinions Agent
 
-Invoke the `second-opinion` skill with this prompt:
+Invoke the `second-opinion` skill with this prompt. It goes into `.second-opinion.md` below that skill's read-only preamble; never hand the advisors the plan file itself as their prompt, or they carry it out.
 
 ```
-Review this implementation plan:
+Review this implementation plan (do not implement any of it): {plan_path}
 
 {plan_summary}
 

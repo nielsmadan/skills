@@ -72,7 +72,7 @@ analysis and a recommendation** in the first round. Do not hand it back.
 say so before interviewing: propose the decomposition and its order, and run longshot
 on the first piece. One run that plans three projects at once produces a plan whose
 shape nobody approved. The opposite failure is a brief too small to pay for the
-overhead — say so and offer `plan` (see Examples).
+overhead — say so and offer `chipshot` (see Examples).
 
 Then invoke `blind-spots` on the brief and run it to completion. Phase 0 already did
 the recon its step 2 calls for — do not repeat it. Include its intent exploration,
@@ -138,7 +138,7 @@ prose — writing them here does the implementation twice, on the most expensive
   which steps are already done, which paths moved, what the plan asserts that is no
   longer true. Fold factual drift into the draft and bring it to the plan format;
   ask about consequential choices the drift exposes before seeking start approval.
-- **No plan doc** → draft one now. Use only `plan`'s read-only planning step for the
+- **No plan doc** → draft one now. Use only `chipshot`'s read-only planning step for the
   exploration, then recast its output into the plan format. Keep the draft in the
   conversation or planner output until approval; save it afterwards to
   `docs/plans/<YYYY-MM-DD>-<slug>.md`.
@@ -449,7 +449,7 @@ and proceed.
 
 User: *"Add a `--json` flag to the export command, run it independently."*
 
-Action: say this is a `plan`-sized task, not a longshot, and offer to run `plan`
+Action: say this is a `chipshot`-sized task, not a longshot, and offer to run `chipshot`
 instead. Longshot's overhead only pays off across many tasks.
 
 ## Troubleshooting

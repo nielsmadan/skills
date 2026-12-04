@@ -339,7 +339,7 @@ worker per crew's "Lead: the loop". Do not monitor it. On its report, integrate 
 crew plus the additions in `references/workers.md`, running the check yourself, then return to
 the review. Prioritise batches that remove code; hand-offs usually begin during tier 3.
 
-**Bigger changes go through `plan` or `longshot`.** A finding or theme that spans areas,
+**Bigger changes go through `chipshot` or `longshot`.** A finding or theme that spans areas,
 changes a shared interface, or costs more than about half a day goes alone in its brief, marked
 `Approach: plan` (or `longshot` for multi-hour work).
 
