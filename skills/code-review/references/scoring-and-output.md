@@ -112,6 +112,8 @@ These edits are part of the review, not the fix prompt: they are listed under `A
 
 ## Step 5: Format Output
 
+Print these sections in full in your reply. The snapshot's `findings.md` (Step 5.5) is a record for `--re`, not the report: never replace this output with a summary of it or a link to it.
+
 Only include sections with findings from the agents that actually ran. If an aspect was not selected, omit it — do not render an empty section. Place each surviving finding in the section matching its scorer's `impact`. Within a section, list `S` findings first, then `M`, then `L`, and prefix each with its effort tag: `[S]`, `[M]` or `[L]`.
 
 ### Critical Issues (Must Fix)
