@@ -218,7 +218,7 @@ It never writes without your go-ahead — the plan comes first.
      that covers it:
        - **Minimal** → lean `AGENTS.md` only; record it as **considered and skipped, with
          the reason**, don't just omit it.
-       - **Lean** (the default) → `AGENTS.md` + bridge, `docs/decisions/`, a *handful* of
+       - **Lean** (the default) → `AGENTS.md`, `docs/decisions/`, a *handful* of
          `docs/<flow>.md`.
        - **Structured** → adds `docs/features/` + `docs/tech/`, only when the complexity test
          is met (not loc). Don't reach for it just because the app "has multiple modules" —

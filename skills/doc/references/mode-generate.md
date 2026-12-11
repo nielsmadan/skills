@@ -32,7 +32,7 @@ Create documentation for code that isn't documented yet, following
    - Root `docs/overview.md` index once ~3+ docs exist; a subdirectory `overview.md` only
      where a subdir warrants one (Principle 5), not by default.
 5. **Install the per-repo update trigger.** After writing docs, add the trigger to the
-   canonical instruction file (`AGENTS.md`, via the Bridge note pattern) — **idempotent**,
+   canonical instruction file (`AGENTS.md`; see the Instruction-file note in principles.md) — **idempotent**,
    skip if already present:
    > ## Documentation
    > Project docs live in `docs/` (start at `docs/overview.md`, or the file map in this

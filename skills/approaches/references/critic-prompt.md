@@ -14,7 +14,8 @@ Read and search only. Do not edit files or run mutating commands.
 
 ## Brief
 {purpose, who it serves, success criteria, hard constraints, soft constraints,
-non-goals, settled decisions, from the blind-spots brief}
+non-goals, settled decisions, from the brief; for a relaxed-constraint approach,
+the constraint it drops, struck out}
 
 ## Approach
 {name, how it works, what it touches, what it deliberately leaves out}
@@ -25,10 +26,13 @@ non-goals, settled decisions, from the blind-spots brief}
 ## Do this
 1. Check the approach against every success criterion and hard constraint. Verify
    claims against the code, docs or a web source rather than reasoning from memory.
-2. Find the riskiest assumption: the one thing that, if false, makes the
+2. Walk through the first real use step by step: what a user does the first time,
+   with no prior state. A criterion the approach meets only in steady state is at
+   risk.
+3. Find the riskiest assumption: the one thing that, if false, makes the
    approach fail. Name the cheapest way to test it.
-3. List the most likely failure modes, in order of consequence. Three at most.
-4. If it fails a criterion in a fixable way, propose the smallest repair.
+4. List the most likely failure modes, in order of consequence. Three at most.
+5. If it fails a criterion in a fixable way, propose the smallest repair.
 
 ## Return exactly this
 - **Criteria:** one line per criterion and hard constraint: met / at risk / fails,

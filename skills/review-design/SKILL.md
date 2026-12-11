@@ -53,11 +53,16 @@ owns scoring and final triage. Otherwise apply this rubric directly. Omit empty 
 1. **Look at the starting state.** Notice what draws attention first, which actions look available,
    and what the current context or selection appears to be. Relate visual hierarchy, grouping,
    type, spacing, contrast, density, and consistency to the task and the app's visual intent.
-   Compare relevant sibling screens and states. Keep choices that already serve the task.
+   Compare relevant sibling screens and states. Check what headings, hints, badges, and panels
+   contribute to understanding the task or finding the next action. Look for repeated copy,
+   implementation terms users do not need, and visual details that compete for attention.
+   Keep choices that serve the task or express the app's character.
 2. **Follow the ordinary path from entry to result.** At each decision, check whether a person can
    find the next action, predict its effect, and tell what happened. Check the recovery paths that
    matter, such as cancelling, retrying, undoing, or resuming after interruption. Inspect applicable
-   empty, loading, error, and selection states. Treat the walkthrough as an expert assessment.
+   empty, loading, error, and selection states. Verify that labels, counts, and confirmations match
+   the data and outcome. Check whether a failed load looks empty, a page count reads as a total,
+   or a pending action appears complete. Treat the walkthrough as an expert assessment.
 3. **Check the supported platform and input paths.** Use the platform reference for the conditions in
    scope. Accessibility is part of the task. Assess the actual result for the input or assistive
    technology in question and consider alternatives usable with that same input.
@@ -112,3 +117,7 @@ separate from code review.
   for tracing what governs the visible interface and testing whether the evidence supports a finding.
 - [Apple Design](https://github.com/dickwu/apple-design-skill/blob/main/SKILL.md)
   for routing to the relevant platform conventions.
+- [unslop-anything](https://github.com/erkamyaman/unslop-anything/blob/88363dd597b7b875f9baa6192c06d2603a890d2b/skills/unslop-anything/reference/tells.md#L25-L37)
+  for checking that visible labels, counts, and states reflect what happened.
+- [LLM UI Smells](https://gist.github.com/birep/bb865b2799d3f86d55fde62d7911afbb)
+  for spotting redundant copy and UI labels that surface implementation language.

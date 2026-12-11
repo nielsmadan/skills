@@ -219,7 +219,7 @@ and release claims and stop temporary services when the run no longer needs them
 
 Print the plan and readiness results inline, with the **Assumptions & open questions**
 called out so the user can resolve them. If the Approach is marked "Close call", add
-one line offering to run `brainstorm` on that fork before going ahead. Run it only on
+one line offering to run `approaches` on that fork before going ahead. Run it only on
 the user's yes, in its embedded mode, then revise the plan around the chosen approach
 and present it again. Include QA, one final multi-agent code review,
 fixes, conditional post-review QA, verification, documentation updates, and the final commit in the

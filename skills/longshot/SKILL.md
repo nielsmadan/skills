@@ -119,8 +119,8 @@ preparation.
 rationale from `blind-spots`; do not reopen an approach already settled there.
 Where the settled decisions still leave
 a genuine fork in how the thing is built — the same requirements reachable two or
-three structurally different ways, a real fork by `brainstorm`'s test — invoke
-`brainstorm` on it in its embedded mode, passing the settled brief, the definition of
+three structurally different ways, a real fork by `approaches`'s test — invoke
+`approaches` on it in its embedded mode, passing the settled brief, the definition of
 done and the options you see. It validates each option with an independent critic,
 presents them with your recommendation, and waits for the user's pick. `blind-spots`
 establishes what the work must do; this establishes the shape it takes, and a plan

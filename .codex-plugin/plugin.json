@@ -1,6 +1,6 @@
 {
   "name": "nlsmdn",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Opinionated agent skills for code review, research, and daily workflow",
   "author": {
     "name": "Niels Madan",
