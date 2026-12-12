@@ -1,11 +1,11 @@
 ---
-name: review-design
+name: design-review
 description: Review the visual design and usability of a desktop, mobile, or web screen or task flow. Use for UI critique, UX audits, and reviewing screenshots, prototypes, or a running interface. Focus on how a person understands and uses the interface.
 ---
 
 <!-- Generated from https://github.com/nielsmadan/agentic-coding — edits here are overwritten. -->
 
-# Review Design
+# Design Review
 
 Run a standalone review of an interface as experienced by its users. Cover both visual design
 and the task by default. `--ui` focuses on presentation and affordances. `--ux` focuses on the
@@ -47,12 +47,17 @@ owns scoring and final triage. Otherwise apply this rubric directly. Omit empty 
   capture. Use the project's QA procedure to inspect a preview, fixture-backed app, or permitted
   device or VM when more evidence is needed. Follow project rules for launching or changing app
   state. See [platform checks](references/platforms.md) for what to exercise.
+- For a catalog proposal, open the baseline and proposal stories and read the documented preview
+  limits. Compare equivalent fixture data, viewport, theme, and task state where applicable.
 
 ## Inspect the screen and walk the task
 
 1. **Look at the starting state.** Notice what draws attention first, which actions look available,
    and what the current context or selection appears to be. Relate visual hierarchy, grouping,
    type, spacing, contrast, density, and consistency to the task and the app's visual intent.
+   Judge visual emphasis by the surface's purpose. A screen used for routine work needs a hierarchy
+   people can scan quickly. A welcome screen or milestone can use a stronger focal point to orient
+   people or mark progress.
    Compare relevant sibling screens and states. Check what headings, hints, badges, and panels
    contribute to understanding the task or finding the next action. Look for repeated copy,
    implementation terms users do not need, and visual details that compete for attention.
@@ -100,10 +105,10 @@ separate from code review.
 
 ## Examples
 
-- `review-design --ui these desktop Settings screenshots`. Check whether the labels and placement
+- `design-review --ui these desktop Settings screenshots`. Check whether the labels and placement
   make it clear which setting controls a row detail. If the setting works and rows with no value
   correctly stay blank, a short explanation of the blank state can be Nice to Have.
-- `review-design --ux entering an ID on Android`. Follow the steps from picking the item to entering
+- `design-review --ux entering an ID on Android`. Follow the steps from picking the item to entering
   a valid ID and continuing with the software keyboard open. Check what system Back does to the
   entry. If the artifacts show only the starting screen, put Back and submission in validation gaps.
 
@@ -121,3 +126,5 @@ separate from code review.
   for checking that visible labels, counts, and states reflect what happened.
 - [LLM UI Smells](https://gist.github.com/birep/bb865b2799d3f86d55fde62d7911afbb)
   for spotting redundant copy and UI labels that surface implementation language.
+- [Impeccable](https://github.com/pbakaus/impeccable/blob/main/.agents/skills/impeccable/SKILL.md#modes)
+  for matching visual emphasis to the surface's purpose.

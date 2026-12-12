@@ -35,6 +35,15 @@ with one command, then classify:
 git status; echo "=== STASH ==="; git stash list; echo "=== REFLOG ==="; git reflog -n 6
 ```
 
+If `term-peek` is on PATH, also run `term-peek -n 80` to read the user's terminal
+pane, where the git command that stopped usually is. Its output is a hint, not
+the classification: ignore it unless it shows a git command in this repository,
+and skip it if it fails. Useful lines:
+- `Applying autostash resulted in conflicts` → **Autostash re-apply**
+- `could not apply <sha>... <subject>` → rebase or cherry-pick stopped on that commit
+- the command itself (`git pull --rebase`, `git stash pop`, `git merge <branch>`)
+  and its flags
+
 Then use Glob to check for sentinel files in `.git/`:
 - `.git/MERGE_HEAD` → **Merge**
 - `.git/rebase-merge` or `.git/rebase-apply` → **Rebase**
