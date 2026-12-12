@@ -110,9 +110,27 @@ Apply the `autofix` items that passed the check in Step 4, using the same edit t
 
 These edits are part of the review, not the fix prompt: they are listed under `Applied automatically` in Step 5 and never offered in Step 6.
 
+## Step 4.7: Merge Findings That Share a Cause
+
+Step 4 kept every claim apart so each reached a scorer. Now that they are scored, several aspects often describe one defect: architecture calls a function a god closure, clean-code calls it too long, interface calls it untestable. Report that once.
+
+Go through the traced findings and group those that share one underlying cause: the same code is wrong in the same way, and a single fix would resolve all of them. A finding that also raises a second, separate defect joins the group for the shared one; split its other defect out as a finding of its own first. Replace each group with a single finding that:
+
+- states the cause once, keeping any trigger or consequence a member adds;
+- cites every `file:line` its members cited;
+- names every aspect that found it, e.g. `(architecture, cleancode, interface)`;
+- takes the highest `impact` among them, which sets its section, and the largest `effort`;
+- is routed by Step 4.5 using its most reachable member: if any member would go to a normal section, the merged finding does too.
+
+Never merge findings that only share a file, a function, a theme or a kind of fix. Two different defects in the same function stay two findings, and so do two places with the same smell that need separate fixes. When unsure, keep them apart.
+
+Applied `autofix` items, Validation gaps and external advisor prose are not merged.
+
 ## Step 5: Format Output
 
-Print these sections in full in your reply. The snapshot's `findings.md` (Step 5.5) is a record for `--re`, not the report: never replace this output with a summary of it or a link to it.
+Print these sections in full in your reply. The snapshot's `findings.md` (Step 5.5) is a record for `--re`, not the report: never replace this output with a summary of it or a link to it. When a caller names a file for the report, write this same output there.
+
+Open with one count line: the claims sent to scorers, how many were traced, and the findings left after Step 4.7 with the number of merged groups, e.g. `146 claims scored, 125 traced, 111 findings after merging 11 shared causes (0 Must Fix, 5 Should Fix, 94 Suggestions, 12 improbable)`. Every finding count you or a caller reports is this post-merge number.
 
 Only include sections with findings from the agents that actually ran. If an aspect was not selected, omit it — do not render an empty section. Place each surviving finding in the section matching its scorer's `impact`. Within a section, list `S` findings first, then `M`, then `L`, and prefix each with its effort tag: `[S]`, `[M]` or `[L]`.
 

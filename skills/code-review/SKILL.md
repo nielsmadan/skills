@@ -335,7 +335,7 @@ Then append: "Provide a focused code review in 300 words or less covering: poten
 
 ## Steps 4 to 5: Score, Triage, Autofix, Format (comprehensive mode only)
 
-Skip these steps in quick mode; Step 3c already produced the filtered, formatted review. In comprehensive mode, **load `references/scoring-and-output.md`** and follow it. In short: score every issue with independent parallel scorers using the exact prompt there (only `traced` passes, and the verdict means only "is this true"), have those same scorers return impact, effort, likelihood and blast radius so improbable findings route to an appendix instead of the work list, apply the `autofix` items, then render the severity sections.
+Skip these steps in quick mode; Step 3c already produced the filtered, formatted review. In comprehensive mode, **load `references/scoring-and-output.md`** and follow it. In short: score every issue with independent parallel scorers using the exact prompt there (only `traced` passes, and the verdict means only "is this true"), have those same scorers return impact, effort, likelihood and blast radius so improbable findings route to an appendix instead of the work list, apply the `autofix` items, merge findings that share one underlying cause, then render the severity sections with the post-merge count.
 
 When that reference is done, **come back here and do Steps 5.5 and 6** — the rendered output is not the end of the run.
 
@@ -349,7 +349,7 @@ In both modes, after the output is rendered and any `autofix` items are applied,
 
 - copy every existing file in the Step 3b file list to `cr-snapshot/<round>/`, keeping its repo-relative path;
 - save `git status --porcelain` there as `status.txt`;
-- save the findings list as `findings.md`: each finding's aspect, `file:line`, one-line claim and section. Step 6 adds each one's disposition (`fixed`, `declined`, or `appendix`) once known.
+- save the findings list as `findings.md`, after any merge of shared causes: each finding's aspects, every `file:line` it cites, one-line claim and section. Step 6 adds each one's disposition (`fixed`, `declined`, or `appendix`) once known.
 
 Do not use `git stash`, commits or any other git write for this. The snapshot is local scratch, not history.
 
