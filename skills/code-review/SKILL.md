@@ -382,6 +382,20 @@ When the user selects a fix option, apply the fixes for exactly the chosen sever
 
 Code written to fix a finding has not been reviewed. Without `--re`, or after the last re-review a `--fix` run allows (Step 7d), end the run with a `Not yet reviewed` line naming the files the fixes changed, and suggest `/code-review --re`, which reviews only those changes.
 
+## Step 6T: Report the Tally
+
+Skip this step under `--readonly`, or when no findings tool is available.
+
+The workbench mod adds a findings tool (`mcp__workbench__findings` in Claude Code, `workbench_findings` in pi) that drives the `fm` check on the session's checklist. Call it once Step 6 is done: after the chosen fixes are applied, after the user picked "Don't fix anything", or right after the review when Step 6 asked nothing. Call it again after each re-review (Step 7d) and its fixes.
+
+Count every finding in Must Fix, Should Fix and Nice to Have, so the three numbers add up to all of them:
+
+- `fixed`: fixed in this session;
+- `declined`: the user chose not to fix it, you declined it with a stated reason, or no chosen fix option covered it;
+- `open`: still to be fixed, including any waiting on the user's decision.
+
+A review with no findings reports zeros. Count what was actually done, not what was planned.
+
 ## Step 6R: Draft Feedback for the Author (`--readonly`)
 
 Do not ask a fix question, edit a file, or post anything: no `gh pr review`, `gh pr comment` or API write. The user edits the draft and posts it.
