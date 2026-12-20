@@ -1,6 +1,6 @@
 ---
 name: review-architecture
-description: Review system architecture — layering, module boundaries, coupling/cohesion, pattern fit, quality attributes (scalability, resilience, evolvability), and architectural smells. Triggers "review architecture", "architecture review", "system design review", "check architecture".
+description: Review system architecture — layering, module boundaries, coupling/cohesion, pattern fit, quality attributes (scalability, resilience, evolvability), folder layout, and architectural smells. Triggers "review architecture", "architecture review", "system design review", "check architecture", "how should we structure the repo/folders", "review folder structure", "propose a folder layout".
 argument-hint: '[--staged | --unpushed | --changed | --all | --multi]'
 effort: xhigh
 ---
@@ -71,7 +71,7 @@ owns scoring and final triage. Otherwise apply this rubric directly. Omit empty 
 3. **Map the structure**:
    - For `--staged` or `--changed`: identify which modules/layers the changed files belong to and what they import from.
    - For `--all`: build a quick mental map of top-level modules, their dependencies, and the dominant pattern (layered, hexagonal, event-driven, modular monolith, microservices).
-4. **Review against the 6 categories** in the Architecture Checklist below.
+4. **Review against the 7 categories** in the Architecture Checklist below.
 5. **Parallelize** if `--all` or the diff scope spans >5 modules: spawn one sub-agent per category, each scanning across the scope. Merge and deduplicate findings.
 
    Dispatch workers that return findings without editing files. Disable delegation tools where supported; read-only access alone does not prevent delegation. Any coordinating role needs explicit subtasks, a descendant limit, and a stopping condition in its brief.
@@ -141,6 +141,17 @@ For each attribute the project cares about, check whether the architecture activ
 - **Architectural debt**: Workarounds, "temporary" shims, suppressed lint at module boundaries, comments like "TODO: split this module".
 - **Evolution path**: Is there a credible way to grow this architecture for the next 6-12 months without a rewrite? If the answer requires "and then we rewrite X", flag it.
 
+### 7. Folder Layout
+
+Read `references/layout.md` before judging a layout or proposing one. It has the principles with their sources, how to calibrate for size, framework and project type, the commands that measure a tree, and the format for layout proposals.
+
+- **Fit to the seams**: Do the folders match the clusters in the import graph, and can the code be divided into areas by path? Families that exist only as filename prefixes in a flat folder are missing modules.
+- **Over-structure**: Many folders of one to three files, nesting past three or four levels, or layers with a single implementation, where the framework does not require them.
+- **Grab-bag folders**: `utils/`, `helpers/`, `common/` or `shared/` with dozens of unrelated files. Check each file's importers: single-area helpers move into their area.
+- **Proportion**: Judge against the code's size and complexity. A small repo with one level and one `utils` folder can be the right layout.
+
+For `--staged`, `--changed` and `--unpushed`, judge only where the new files went: a new file in a grab-bag folder, a new one-file folder, or code placed outside the area that uses it.
+
 ## Architectural Smells (quick reference)
 
 | Smell | Signal | Consequence to verify |
@@ -155,6 +166,9 @@ For each attribute the project cares about, check whether the architecture activ
 | Shotgun surgery axis | One change touches many modules | Repeated, concrete maintenance cost |
 | Manager centralization | One module orchestrates, others are passive | Bottleneck or ownership problem |
 | Hidden coupling | Modules sync via shared DB table / global state instead of API | Traced failures or costly coordination |
+| Grab-bag folder | `utils/` or `common/` with dozens of unrelated files | Helpers used by one area, dead files, or import cycles routed through it |
+| Prefix families | A flat folder where `attempt_*`, `poll_*` stand in for modules | Areas cannot be separated by path; a change spans the whole folder |
+| Folder confetti | Many folders of one to three files, deep nesting | Navigation cost with no boundary hidden behind it |
 
 ## Output Format
 
@@ -230,5 +244,5 @@ Runs the 6-category review plus the external advisors. Cross-model agreement hig
 - Always read project documentation (`CLAUDE.md`, `docs/`, ADRs) before flagging deviations as violations.
 - Prefer **describing the structure first**, then judging it. A finding without a stated structural fact is hand-waving.
 - Architectural fixes are usually larger than code-review fixes. The output should give a *direction*, not a fully-designed solution.
-- For `--all`, parallelize one agent per category (6 agents).
+- For `--all`, parallelize one agent per category (7 agents).
 - A single change rarely warrants full architectural rework; recommend the smallest fix that restores the property, plus a follow-up if needed.

@@ -33,6 +33,7 @@ no conversation history.
 Base: <repo> <branch> <sha> · Approved: <user's reply, date> · Started: <ISO>
 Types: <path → type per repo or package> — <signals>
 Size: source <n> · tests <n> · README <n> lines — `<the command that counted them>` · now: source +<n>%
+Seams: <where a scope could not be drawn as whole paths: `cli.py` split by line range across 4 aspects; `src/` is 94 flat files, families only by prefix (attempt_*, poll*)>, or none
 
 ## Aspects
 | # | Aspect | Tier | Model | Scope (paths) | Doc | Status | Findings |
@@ -78,7 +79,10 @@ Update **Now** and **Next** whenever the position moves.
 One file serves as the record and as the user's TODO list. It has one section per aspect, plus a
 Priorities section that the synthesis writes at the top. IDs are stable and never reused:
 `<ASPECT-CODE>-<class><n>`. The classes are `B` bug, `O` improvement, `T` tidy-up and `D` doc
-error.
+error, plus `L` for a layout proposal: ungraded, always a judgment item, and pointing to
+`docs/layout.md` for its alternatives. Moving files trips a risk flag and would conflict with
+every batch in flight, so no worker carries one out during the run: an accepted layout becomes
+a roadmap item with its migration plan, for after the run's branches are integrated.
 
 ```markdown
 ## startup (from [docs/startup.md](docs/startup.md), main @ 7f11450)
@@ -350,6 +354,7 @@ Smoke list with real input: baseline <n/m> · final <n/m> · not run: <check —
 
 ## Top of the TODO
 <the roadmap's first five items, each with cost and finding IDs.>
+Layout: <the decision on the L entry, or the open proposal, with `docs/layout.md`>, or none.
 
 ## Where things are
 Work folder: `.codebase-review/` (kept: <what still holds it> | deleted). Harvested into: <repo doc paths, committed or not>. Open findings moved to: <end state>. Integration branch: <branch> <base>..<tip>

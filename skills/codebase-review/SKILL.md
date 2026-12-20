@@ -70,6 +70,7 @@ walkthrough it is a judgment item, and under `--auto` it is held for a decision 
 - adds public API, or changes what an existing API does
 - changes interaction or a default behaviour (focus, keys, clicks, timing)
 - adds a dependency, a resource bundle or a packaging change
+- moves or renames files across areas, which conflicts with every open branch
 - adds global or shared mutable state
 - adds an abstraction with one user
 - is much larger than the failure it removes
@@ -213,7 +214,9 @@ Draft `programme.md` (format in `references/formats.md`) in the conversation: th
 type tags, the aspect list in catalog tier order, and the Skipped list. Each aspect gets scope
 paths, doc path, the sibling docs it builds on, its boundary with neighbours, the model, and
 which aspects run in parallel (disjoint scopes only, at most 3). Scope paths also tell the
-readiness analysis when an area is settled.
+readiness analysis when an area is settled. Where a scope cannot be drawn as whole
+paths (a file split by line ranges, a flat folder divided only by filename prefix), record it
+under Seams in `programme.md`: the layout review starts from that list.
 
 **Self-review the draft** for overlapping scopes, aspects without questions, aspects the
 definition of done does not need (move them to Skipped) and missing framing. Then always run
@@ -360,7 +363,9 @@ Run the synthesis aspects from `references/aspects.md` once every planned aspect
 3. **Hotspots:** churn × size × fix commits.
 4. **Architecture and roadmap.** Use an `opus` agent with `review-architecture` as the lens. It
    writes `architecture.md` and the Priorities section at the top of the ledger, and names the
-   cross-cutting themes. Check the roadmap with `second-opinion`.
+   cross-cutting themes. Check the roadmap with `second-opinion`. With layout findings, it
+   also writes the layout proposals to `docs/layout.md`. Their `L` entry is a judgment item
+   that no worker carries out during the run; an accepted layout becomes a roadmap item.
 
 Under `--fix`, multi-area refactors now become batches or judgment items, according to the
 themes and the fix policy.
@@ -414,7 +419,7 @@ Under `--fix`:
 - decisions from the waves that constrain future work, as ADRs if the repo keeps them
 - the promises and the smoke list, in the agent instructions file (`AGENTS.md` or
   `CLAUDE.md`), so the next agent neither narrows a promise nor skips the check
-- the roadmap
+- the roadmap, with an accepted folder layout and its migration plan as an item of its own
 
 Leave behind the review mechanics (IDs, marks, batches, run rulings) and anything the code now
 says. Under `--fix`, commit the harvest on the integration branch; otherwise leave it

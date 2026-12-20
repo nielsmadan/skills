@@ -69,6 +69,14 @@ true highlighted. Also list what is missing: the areas a newcomer needs that not
 a diagram. Check whether external dependencies sit behind facades or are imported everywhere,
 and count them per package. Name the module boundaries and whether the code honours them.
 
+Then the folder layout, with the layout lens of `review-architecture` (`references/layout.md`)
+and the Seams list from `programme.md`. Does the tree match the module boundaries and the
+clusters in the import graph? Count files per folder, families that exist only as filename
+prefixes, folders of one to three files, and grab-bag folders (`utils/`, `common/`) with their
+importers per area. Judge against the code's size and complexity and against what the framework
+dictates: a small repo can be right with one level. Each layout problem is a finding with its
+cost stated; proposals wait for synthesis.
+
 **Error handling and logging.** The error taxonomy, where errors are caught, translated or
 swallowed, what reaches the user or caller, and what gets logged at which level. Look for
 secrets and personal data in logs.
@@ -409,3 +417,8 @@ docs say? Name the cross-cutting themes behind clusters of findings (for example
 end a session"). Produce a ranked roadmap, where each item lists its findings, its cost (days or
 weeks) and what it unblocks. Use `review-architecture` as the lens, and check the roadmap with
 `second-opinion`.
+
+**Layout proposals**, when the architecture aspect found layout findings: two or three
+alternative trees in `docs/layout.md`, in the format of `review-architecture`'s
+`references/layout.md`. One is always the smallest change that removes the worst signal. Each
+names where the next feature, command or integration would go, and what it conflicts with.
