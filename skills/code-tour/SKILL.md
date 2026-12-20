@@ -22,15 +22,17 @@ resolved scope.
 |---|---|
 | `--staged` (default; `--unpushed` when empty) | Staged changes: `git diff --cached`. |
 | `--changed` / `--unstaged` | Unstaged changes: `git diff`, plus relevant untracked files from `git ls-files --others --exclude-standard`. |
-| `--unpushed` | Changes across unpushed commits, identified with `git rev-list HEAD --not --remotes`; establish the range's base before reading its aggregate diff. Exclude working-tree changes. |
+| `--unpushed` | Changes since the upstream merge base (`git diff '@{u}...HEAD'`). Exclude working-tree changes. |
 | `--all` | The current project, organized into input-driven flows. |
 | Target alone | The named feature, path, symbol, command, or request in the current code. With a scope flag, the target narrows that scope. |
 
 An explicit scope that is empty stays empty, as does the default once its unpushed
 fallback is empty too: report it and ask for another scope or target. Do not
-substitute pushed commits. For `--unpushed`, ask for an explicit range or another
-scope if there is no remote/upstream or no reliable base. An explicit revision or
-range selects that historical code. Outside Git, a target or `--all` can still be
+substitute pushed commits.
+
+`--unpushed` compares the current branch's upstream merge base to `HEAD`. Verify the upstream and merge base with `git rev-parse --verify '@{u}'` and `git merge-base '@{u}' HEAD`, then use `git diff '@{u}...HEAD'` or `git diff --name-only '@{u}...HEAD'` for paths. If any command fails or the diff is empty, report the reason and stop that scope. Follow the calling workflow's default-scope fallback if one applies. Otherwise ask for another scope when prompting is allowed.
+
+An explicit revision or range selects that historical code. Outside Git, a target or `--all` can still be
 toured; ask for one when none was supplied.
 
 Scope selects the changes to explain, not just filenames. Follow unchanged callers,

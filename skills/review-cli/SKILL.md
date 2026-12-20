@@ -100,10 +100,12 @@ A probe you could not run (no build, no fixture data) is reported as *not run*, 
 |------|-------|--------|
 | (none) | Context-related code | Files from the current conversation context, plus the CLI entry point and argument definitions regardless of scope — a diff to one subcommand is reviewed against the whole interface it joins. |
 | `--staged` | Staged changes | `git diff --cached --name-only` |
-| `--unpushed` | Files changed across unpushed commits | `git diff --name-only $(git rev-list HEAD --not --remotes \| tail -1)^..HEAD` |
+| `--unpushed` | Files changed since the upstream merge base | `git diff --name-only '@{u}...HEAD'` |
 | `--changed` | Unstaged changes | `git diff --name-only` |
 | `--all` | Whole CLI surface + **§P project-level checks** | Entry point, argument definitions, every subcommand handler, output and prompt helpers |
 | `--multi` | Add external opinions | Combines with any scope above; invokes `second-opinion --quick` |
+
+`--unpushed` compares the current branch's upstream merge base to `HEAD`. Verify the upstream and merge base with `git rev-parse --verify '@{u}'` and `git merge-base '@{u}' HEAD`, then use `git diff '@{u}...HEAD'` or `git diff --name-only '@{u}...HEAD'` for paths. If any command fails or the diff is empty, report the reason and stop that scope. Follow the calling workflow's default-scope fallback if one applies. Otherwise ask for another scope when prompting is allowed.
 
 **Only `--all` runs §P.** At every other scope the review covers §1–§8 against what the diff
 introduces, and a §P finding is out of scope even if you notice it — note it in one line at the end

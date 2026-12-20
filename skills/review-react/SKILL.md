@@ -70,14 +70,14 @@ review-react --multi          # Also get external advisor opinions
 |------|-------|--------|
 | (none) | Context-related code | Files from the current conversation context. If no context, ask the user to specify files or use `--staged`/`--changed`/`--all`. |
 | `--staged` | Staged changes | `git diff --cached --name-only` |
-| `--unpushed` | Files changed across unpushed commits | `git diff --name-only $(git rev-list HEAD --not --remotes \| tail -1)^..HEAD` |
+| `--unpushed` | Files changed since the upstream merge base | `git diff --name-only '@{u}...HEAD'` |
 | `--changed` | Unstaged changes | `git diff --name-only` |
 | `--all` | Full codebase + **§P project-level checks** | Glob component and hook files, parallel agents |
 | `--multi` | Add external opinions | Combines with any scope above; invokes `second-opinion --quick` |
 
-If `--unpushed` cannot determine a range (nothing unpushed, no upstream, or the range walks back
-to the root commit), stop and ask the user to pick another scope. Drop files that neither render
-JSX nor call hooks.
+`--unpushed` compares the current branch's upstream merge base to `HEAD`. Verify the upstream and merge base with `git rev-parse --verify '@{u}'` and `git merge-base '@{u}' HEAD`, then use `git diff '@{u}...HEAD'` or `git diff --name-only '@{u}...HEAD'` for paths. If any command fails or the diff is empty, report the reason and stop that scope. Follow the calling workflow's default-scope fallback if one applies. Otherwise ask for another scope when prompting is allowed.
+
+Drop files that neither render JSX nor call hooks.
 
 ## Instructions
 

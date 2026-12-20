@@ -9,7 +9,7 @@ Create documentation for code that isn't documented yet, following
 |------|-------|--------|
 | `<target>` | Specific file/module/feature | Read the code, generate docs |
 | `--staged` | Staged code changes | Generate docs for what changed |
-| `--unpushed` | Unpushed code changes | Generate docs for what changed across unpushed commits (`git diff --name-only $(git rev-list HEAD --not --remotes \| tail -1)^..HEAD`). If nothing is unpushed or detection is unreliable (no remote/upstream, root-commit walk-back), stop and ask. |
+| `--unpushed` | Unpushed code changes | Generate docs for what changed since the upstream merge base (`git diff --name-only '@{u}...HEAD'`). Apply the unpushed scope rule in SKILL.md. |
 
 ## Workflow
 

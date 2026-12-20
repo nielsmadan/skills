@@ -21,6 +21,11 @@ conversation history.
 | Promises | "`init` never overwrites existing config" (README:40); … | 2026-09-14 |
 | Smoke list | in a scratch HOME: `tool init` → `tool sync` → `tool check` exits 0; … | 2026-09-14 |
 
+## Principles
+
+- **Machine-readable output.** With `--json`, stdout carries the JSON payload and
+  diagnostics go to stderr, so consumers can parse stdout directly. Agreed in S-10.
+
 ## Phases
 | | Phase | Status |
 |---|---|---|
@@ -46,7 +51,9 @@ Unit statuses: `unreviewed → in review → ruled → handed off → implemente
 entries is `verified`.
 
 Update the **Now** and **Next** lines every time the position moves. They are the first thing read
-on resume.
+on resume. While a recommendation list awaits approval, include its IDs in **Now**.
+Record reusable agreed principles as they emerge, including their scope, rationale,
+exceptions and source rulings or links to existing project guidance.
 
 ## changes.md
 
@@ -75,6 +82,10 @@ Triggers   none
 - **Scenario** is mandatory. Anyone should be able to reproduce it from the text alone.
 - **Rationale** records the *use-case* reason for the ruling. If it is ever challenged, it is
   re-analysed on that basis, and "we decided it" is not a rationale.
+- For an open proposal awaiting approval, add a **Recommendation** line with the exact
+  proposed choice, set **Ruling** to pending, and give the rationale, including any agreed
+  principle it applies. On approval, fill in the Ruling and update the status; keep the
+  rationale and principle reference. Pending proposals stay open and keep their IDs.
 - **Depends** names entries or open questions this one cannot be implemented without. Readiness
   analysis reads it.
 - **Triggers** is mandatory, either non-empty or `none`. It lists the repo-specific constraints an

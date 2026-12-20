@@ -52,13 +52,15 @@ Everything else is a report item, never an edit. Rewriting prose about behaviour
 
 ### Step 1: Resolve scope
 
-Parse flags and targets as `review-comments` does: the default is staged plus unstaged changes, falling back to unpushed commits when both are empty, a target overrides scope flags, and `--unpushed` uses the range `"$(git rev-list HEAD --not --remotes | tail -1)^"..HEAD`. If nothing is unpushed, or there is no upstream, stop and ask the user for another scope.
+Parse flags and targets as `review-comments` does: the default is staged plus unstaged changes, falling back to unpushed commits when both are empty, and a target overrides scope flags.
 
-Capture the resolved file list and original diff before cleanup; retain both throughout this workflow even when edits change git status. If the caller supplied a resolved file list and diff, reuse them. A supplied file list does not discard the caller's diff-based scope.
+`--unpushed` compares the current branch's upstream merge base to `HEAD`. Verify the upstream and merge base with `git rev-parse --verify '@{u}'` and `git merge-base '@{u}' HEAD`, then use `git diff '@{u}...HEAD'` or `git diff --name-only '@{u}...HEAD'` for paths. If any command fails or the diff is empty, report the reason and stop that scope. Follow the calling workflow's default-scope fallback if one applies. Otherwise ask for another scope when prompting is allowed.
+
+Capture the resolved file list and original diff before cleanup; retain both throughout this workflow even when edits change git status. If the caller supplied a resolved file list and diff, reuse them. For `--all` and directory targets, use the Git-aware inventory from `review-comments`, retaining docs and config for the mechanical checks. A supplied file list does not discard the caller's diff-based scope.
 
 ### Step 1a: Comment cleanup
 
-Invoke `review-comments` exactly once on the existing source files in the resolved list, passing `--fix` or `--report` only when this invocation has that flag. Skip it when there are no source files, but continue the mechanical checks. Use its comment rubric and preserve its removal, rewrite and deferred counts for the combined report.
+Invoke `review-comments` exactly once on the existing maintained source files in the resolved list, using its source-discovery rules to include shell and extensionless scripts. Pass `--fix` or `--report` only when this invocation has that flag. Skip it when there are no source files, but continue the mechanical checks. Require its full-file coverage results and preserve the coverage counts, incomplete paths, removals, rewrites, and deferred findings for the combined report.
 
 When a Skill tool is unavailable, read `review-comments/SKILL.md` and apply it in this session; a skill name is not a subagent name. Without `--fix` or `--report`, follow its interactive choices for comment-only edits; leave executable-code refactors for a separate decision outside this cleanup.
 
@@ -103,6 +105,8 @@ With `--all` or a standalone target without a caller-supplied diff, there is no 
 ## Tidy: {scope}
 
 ### Comments
+- {files reviewed in full} reviewed · {comment-free files} comment-free · {files in scope} in scope
+- {incomplete paths and reasons, if any}
 - {comments removed} removed · {comments rewritten} rewritten
 - {deferred comment findings, if any}
 
@@ -116,7 +120,7 @@ With `--all` or a standalone target without a caller-supplied diff, there is no 
 - {tool}: {files changed} · {lint errors left, or "clean"}
 ```
 
-Omit empty sections. If nothing was found, say `Nothing to tidy.`
+Omit empty sections. Say `Nothing to tidy.` when all scoped checks are accounted for and nothing was found. Report incomplete comment coverage even when there are no findings.
 
 ### Step 5: Apply
 

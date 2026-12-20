@@ -62,7 +62,7 @@ then runs your picks.
   tunnel-vision. Lead with the changed-files verdict. Staged wins; fall back to unstaged.
 - **Clean tree with unpushed commits → "is what I just committed documented?"** The same
   changed-files assess, centered on the files changed across the unpushed range.
-- **Clean tree, nothing unpushed → general review.** Whole-repo assess across all four lanes.
+- **Clean tree, empty or unavailable unpushed range → general review.** Whole-repo assess across all four lanes. State when the upstream or merge base could not be resolved.
 
 In either state, include uncaptured occasional manual tests from the current session in the
 Generate lane. Running a test may leave no code diff; apply `references/manual-tests.md` to
@@ -78,6 +78,8 @@ file, that surfaces even on a one-file diff.
 - Scope: `--all` (force whole repo), `--staged` / `--unpushed`, or `<target>`.
 - Mode: `--update` / `--review` / `--generate <target>` / `--session` force that action
   regardless of git state.
+
+`--unpushed` compares the current branch's upstream merge base to `HEAD`. Verify the upstream and merge base with `git rev-parse --verify '@{u}'` and `git merge-base '@{u}' HEAD`, then use `git diff '@{u}...HEAD'` or `git diff --name-only '@{u}...HEAD'` for paths. If any command fails or the diff is empty, report the reason and stop that scope. Follow the calling workflow's default-scope fallback if one applies. Otherwise ask for another scope when prompting is allowed.
 
 **Requests to “create/apply our standard doc format” are structural.** Assess the
 repository's documentation against the current profiles in `references/principles.md`,

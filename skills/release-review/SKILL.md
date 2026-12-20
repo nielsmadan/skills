@@ -1,6 +1,6 @@
 ---
 name: release-review
-description: Run a comprehensive pre-release review of a whole product, working through every command, parameter and config surface with the user, one item at a time. Rulings are collected in an on-disk changes ledger, ruled batches are handed to parallel implementer sessions as soon as they are ready, and the programme is sequenced through code-quality review, docs review, QA and release, then harvested into the repo's docs. Resumable across sessions. Use when the user says "get this to 1.0", "release review", "final review of all commands and params", "review the whole product before release", "comprehensive review of full functionality", "pre-release review", "resume the release review", or "where are we in the review". Do NOT use for reviewing a diff or PR (use code-review), QA of one feature (use qa), a persona-based product audit (use review-product), or executing an already-written plan (use longshot).
+description: Run a comprehensive pre-release review of a whole product with the user, deriving principles from individual rulings and grouping clear decisions for approval. Review every command, parameter and config surface, collect rulings in an on-disk ledger, hand ready batches to parallel implementer sessions, then sequence code-quality review, docs review, QA and release and harvest into the repo's docs. Resumable across sessions. Use when the user says "get this to 1.0", "release review", "final review of all commands and params", "review the whole product before release", "comprehensive review of full functionality", "pre-release review", "resume the release review", or "where are we in the review". Do NOT use for reviewing a diff or PR (use code-review), QA of one feature (use qa), a persona-based product audit (use review-product), or executing an already-written plan (use longshot).
 argument-hint: '[version] (or blank to resume the programme in this repo)'
 effort: high
 ---
@@ -11,8 +11,8 @@ effort: high
 
 Bring an existing product to a reviewed, consistent, documented and exercised release. This is a
 **review programme**: its output is a polished surface over the features that already exist.
-The user rules on every change. Implementation runs in parallel sessions or in longshot, not in
-the reviewing conversation.
+The user rules on every change, individually or by approving a list of recommendations.
+Implementation runs in parallel sessions or in longshot.
 
 ## Progress line
 
@@ -24,7 +24,8 @@ side questions, hand-offs and resumed sessions. Derive it from `programme.md` an
 Show the phase number and name, completed/total work for that phase, the current focus, and
 the next milestone. During P3, count units whose surface rulings are complete (including those
 already handed off, implemented or verified); show item position only when the unit's item
-list is known. In other phases use their actual checklist, areas or scenarios. Before the
+list is known. For grouped approvals, show the number of pending recommendations as the
+current focus. In other phases use their actual checklist, areas or scenarios. Before the
 inventory exists, say `Review: framing and baseline · scope being counted · next: product map`.
 If a total is unknown, say so rather than estimating it. Phase numbers show sequence, not a
 percentage of effort or time. Update totals when scope changes and briefly explain the change.
@@ -66,8 +67,9 @@ should be.
 - **Programme exists:** read `programme.md`, then `changes.md`. Print the **Now** / **Next** lines
   and the in-flight batches. Check `git log` for commits reported by implementer sessions since
   the last update (`crew status` shows unintegrated ones), and mark those entries
-  `implemented`. Then continue from **Now**. Do not
-  re-ask framing questions.
+  `implemented`. Then continue from **Now**, using the agreed principles and any pending
+  recommendations. For an older programme, derive principles from the recorded rulings and
+  their rationale as the review continues. Do not re-ask framing questions.
 - **A review started under another workflow** (a release spec plus a findings or changes
   document, e.g. from a brainstorming session): adopt it rather than starting over. Write
   `programme.md` with its framing and the current position, and link the existing spec and
@@ -117,8 +119,8 @@ Review conventions before any single command, so each unit inherits them: flag n
 stderr, exit codes, error wording, interactive vs non-interactive behaviour, help text and
 examples, working-directory and config precedence, and bare invocation.
 
-Settle each convention with prior art (see "Presenting an item" below). Record each one as a
-ledger entry that applies to all units.
+Settle each convention with prior art using the decision workflow below. Record each one as a
+ledger entry that applies to all units and capture any reusable principle it establishes.
 
 ### Step 4: Unit-by-unit surface review (P3)
 
@@ -131,16 +133,23 @@ For each unit (a command, a subcommand family, or a config surface):
    is and who runs it. Flag candidates for removal: a CLI flag that only duplicates a config
    entry, an option no target flow uses, or a mode that exists "for flexibility". Removing
    something now is cheap. Adding it back later is a feature request.
-3. **Present items one at a time** (see below) and record each ruling.
-4. After each ruling, run the **readiness analysis** (Step 5).
+3. Use the **decision workflow** below to discuss items individually, derive principles and
+   seek grouped approval for the clear decisions.
+4. After each individual or grouped approval, run the **readiness analysis** (Step 5).
 5. When the unit is done, set its status to `ruled` and move straight to the next unit.
 
 Close P3 with a **second walk** through the target flows end to end against the ruled surface.
 It catches inconsistencies between items that were each fine on their own.
 
-### Presenting an item
+### Decision workflow
 
-Every item is presented the same way:
+Start by discussing decisions one at a time. As reusable principles emerge, use them to
+settle as many remaining decisions as possible in a single approval. Repeat this loop
+throughout the programme, including later findings that need rulings.
+
+#### Individual decisions
+
+Present each item that needs discussion in this format:
 
 1. **Progress line first**, using the format above.
 2. **Scenario.** Describe a concrete user: what they are setting up, their starting state, the
@@ -153,19 +162,57 @@ Every item is presented the same way:
 4. **Options** with one recommendation and the trade-off that decides it. If an option removes
    or narrows something users can do today, say so and cite the promise. Only a ruling drops a
    promise, never an implementation or a docs pass.
-5. **Label it:** "Recording, not implementing." Collection and execution must never be
-   ambiguous.
+5. **Label it** "Recording rulings." Implementation follows Step 5.
 
-After a ruling: write the ledger entry (with Scenario and use-case Rationale), update
-`target-flows.md` if the flow changed, update **Now**, and **go straight to the next item**.
-Don't ask "continue?" after something is settled.
+#### Derive principles
+
+During each discussion, look for the reasoning that could resolve other decisions. Propose a
+concrete rule with its rationale, scope and any exceptions. Test it against the target flows
+and other known use cases, and agree it with the user, preferably as part of the same ruling.
+Reuse conventions already established in the project. Record principles likely to guide later
+decisions in `programme.md`, linking the rulings or existing docs that establish them.
+Save principles worth using after the release in the relevant design or conventions docs
+(see Step 9).
+
+#### Group clear decisions for approval
+
+As soon as principles are established, scan the remaining review inventory for their
+applications, including other units. Investigate the relevant dossiers. Group every decision
+for which an agreed principle and the verified scenario yield a clear recommendation, with
+its impact understood. Competing principles, exceptions that need a new judgment and
+unresolved trade-offs call for individual discussion.
+
+Do the same per-item research, including prior art where applicable. Record each proposal in
+`changes.md` with its stable ID, scenario, recommendation, use-case rationale and relevant
+principle. Keep its status `open` and list the pending approval IDs in **Now**.
+
+Present only the progress line, the recording label, a concise list with one row per decision,
+and an approval prompt. Each row gives the **ID and decision**, **recommendation**, and
+**why** it follows from the agreed principle in that case. Disclose breaking changes and
+cite affected promises in the row. Ask the user to approve the whole list or identify the IDs
+they want to discuss individually and approve the rest.
+
+When the user answers that choice by naming IDs for a closer look, record approval for the
+rest of the list and keep the named items open. Present those items individually with the
+full scenario and options. The user can also approve a subset explicitly. A question or an
+ambiguous response leaves any undecided entries open.
+
+#### Record rulings and continue
+
+After an individual or grouped approval, record the approved outcomes in the ledger (with
+Scenario and use-case Rationale), update `target-flows.md` if a flow changed, update **Now**
+and unit progress, and run the readiness analysis once for the approved entries. Continue
+with the next individual decision or list of clear recommendations. Don't ask "continue?"
+after something is settled.
 
 **When the user pushes back:** re-analyse from the use cases and the actual situation. An
 earlier ruling, the current implementation and the existing code are not reasons in
 themselves. Neither is the assumption that the user had a good reason last time. Weigh only
 the rationale that was recorded. If the push holds, say so and revise the entry in place. If
 it doesn't, show the concrete scenario it breaks. Don't defend the status quo because it is
-the status quo.
+the status quo. If the discussion revises a principle, update the recorded principle and
+re-evaluate the pending recommendations and affected earlier rulings. Seek approval for
+any revised ruling.
 
 **Before presenting anything, check the ledger.** A removed or renamed thing must not come
 back as a premise ("with presets on…"). If an explanation depends on something the ledger
@@ -173,12 +220,13 @@ removed, that removal is overdue for implementation: propose it as the next hand
 
 ### Step 5: Readiness analysis and parallel hand-off (runs throughout P2–P5)
 
-After each ruling, and at the end of each unit, check which ruled entries can be implemented
-now. An entry is **ready** when:
+After each individual or grouped approval, and at the end of each unit, check which ruled
+entries can be implemented now. An entry is **ready** when:
 
 - its ruling is final and its Spec and Verify lines are concrete,
 - its `Depends` entries are ruled (or already implemented),
-- no pending item in the review is likely to change the same surface,
+- no pending item in the review is likely to change its ruling, the principle it relies on
+  or the same surface,
 - its Touches don't overlap a batch that is already in flight.
 
 When one or more entries are ready, **prompt the user**: "S-01…S-04 are ready and independent
@@ -233,6 +281,8 @@ of the test.
 2. **Harvest the programme into the repo's docs** with `doc`:
    - significant rulings, especially removals and rejected alternatives, become ADRs in
      `docs/decisions/`, so nobody re-proposes them,
+   - agreed principles worth carrying beyond the release go into the relevant design or
+     conventions docs, updating existing guidance where possible,
    - target flows become the live feature and user docs (`docs/features/`, `docs/user/`),
    - QA procedures and results that a later release will compare against go to `docs/tests/`,
    - deferred entries go to the roadmap or issues, each with its scenario,
@@ -271,7 +321,23 @@ presets, rename init flags. Hand them to a parallel session?" The user says to b
 Write `briefs/B-2.md`, send its path, mark the entries handed off, and continue with the next
 `init` item without checking on `lo2`.
 
-### Example 3: The user pushes back
+### Example 3: Applying an agreed principle
+
+In discussing a command's JSON output, the user agrees that stdout carries the requested
+JSON payload and all diagnostics go to stderr. Record the principle in `programme.md`.
+Inspect the other commands, record the open proposals in the ledger and present after the
+progress line and recording label:
+
+- S-11 · Startup notice in `status --json` — move it to stderr. This keeps stdout parseable.
+- S-12 · Warning in `list --json` — move it to stderr. This lets scripts parse stdout even
+  when the command produces a warning.
+
+Approve both, or tell me which IDs to take a closer look at (approve the rest)?
+
+The user says "closer look at S-12". Rule S-11, run readiness for it, and discuss S-12
+individually. If that discussion changes the principle, revisit affected rulings.
+
+### Example 4: The user pushes back
 
 User says: "Why do we even offer this option? We know where the output goes."
 
@@ -280,13 +346,14 @@ one that only this option serves. None exists, so recommend removal. Record it a
 entry, and note in its Rationale that the earlier ruling was made before the target flow
 existed.
 
-### Example 4: Resuming
+### Example 5: Resuming
 
 User says: "Back to the review. Where were we?"
 
 Actions: read `programme.md` and print **Now** / **Next** and the in-flight batches. Run
 `crew status`, integrate B-2 from its report, and run its Verify commands. Report "B-2: 4 of 5 verified,
-S-03 stopped on a premise mismatch", then present the next open item.
+S-03 stopped on a premise mismatch", then continue with the pending approval list or the next
+individual decision.
 
 ## Troubleshooting
 

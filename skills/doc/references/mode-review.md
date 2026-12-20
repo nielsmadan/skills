@@ -10,10 +10,10 @@ against the principles in `references/principles.md`, then offers to apply fixes
 | (none) | Context-related docs | Find docs related to recent conversation |
 | `<target>` | A feature/area as a whole | Find all docs covering that feature |
 | `--staged` | Staged .md files | `git diff --cached --name-only -- '*.md'` |
-| `--unpushed` | .md files changed across unpushed commits | `git diff --name-only $(git rev-list HEAD --not --remotes \| tail -1)^..HEAD -- '*.md'` |
+| `--unpushed` | .md files changed across unpushed commits | `git diff --name-only '@{u}...HEAD' -- '*.md'` |
 | `--all` | All documentation | Glob `docs/**/*.md` (excluding `docs/explain/`, `docs/product/`, `docs/superpowers/`) + `README.md` + `CLAUDE.md`. Include `docs/user/` (check for accuracy vs behavior, but it's human-format — don't flag verbosity). Include `docs/decisions/` + `docs/log/` for link/quality checks but never sync their bodies to code (append-only). Include `docs/reference/`, but judge it against the external subject and the version the repo now resolves — never against our code. |
 
-`--unpushed` derives its range from `git rev-list HEAD --not --remotes` (oldest unpushed commit's parent → HEAD). If nothing is unpushed, or there is no remote/upstream (or the range walks back to the root commit) so it can't be determined reliably, stop and ask the user to pick another scope.
+Apply the unpushed scope rule in SKILL.md.
 
 ## Workflow
 
