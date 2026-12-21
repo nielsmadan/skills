@@ -150,6 +150,10 @@ deleting fixtures; verify files exist and are readable. Keep secrets and private
 data out of retained artifacts as well as reports; use synthetic data and sanitized
 captures, not full environment dumps or authenticated network traces.
 
+For a UI pull request, select visually checked web or iOS PNG captures and compatible
+before images for the PR author. Follow [the screenshot handoff](references/pr-screenshots.md)
+when preparing the PR; ordinary QA keeps its evidence locally.
+
 For a later comparison, look in the project's existing run directories and inspect
 their indexes. Compare matching scenarios with compatible fixtures, viewport/device
 or terminal dimensions, and configuration; record the baseline path and material
