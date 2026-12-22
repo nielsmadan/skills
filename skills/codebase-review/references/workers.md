@@ -34,8 +34,9 @@ On top of crew's "Lead: the loop", step 4:
   next aspect close in the walkthrough, `held` under `--auto`.
 - **Check log** goes to `$RUN/check-B-<n>.log`.
 - **Ledger.** Mark the findings `fixed` with their shas and the batch done. A finding stopped
-  on a risk flag gets the flag and goes back to the user the same way. Recount the size for
-  the change budget.
+  on a risk flag gets the flag and goes back to the user the same way, as does one the worker
+  re-rated to a `high` regression risk. After a guarded fix, run the smoke list with real
+  input before handing out the next batch in that area.
 - **Refused by the user's edits** (exit 4): record the branch in Blocked on you with the
   command crew printed, and keep handing out work in other areas.
 

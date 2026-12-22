@@ -102,7 +102,12 @@ coverage yourself. `test --review` supplies the quality lens.
 
 **Security.** Secrets and tokens in code, logs and crash payloads; storage of credentials;
 transport; input that reaches a shell, a query or a file path; and dependency advisories.
-`review-security` supplies the lens. The type sections add their own attack surface.
+`review-security` supplies the lens. The type sections add their own attack surface. For a
+high-stakes repo (auth, money, other people's data, code that runs untrusted input), offer a
+unit review with Cloudflare's
+[security-audit](https://github.com/cloudflare/security-audit-skill) skill, where it is
+installed, in the interview: it costs hours and model spend, so it is the user's call, and its
+report then replaces this aspect's own sweep.
 
 **Performance.** The hot paths for this type of project (render, request, command, call),
 algorithmic complexity, memory, and repeated I/O. `review-perf` supplies the lens.

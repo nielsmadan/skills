@@ -40,9 +40,12 @@ Choose the renderer by the UI technology:
 - **React Native:** choose on-device Storybook for native fidelity; use React Native Web for
   an online catalog when the components support it. Both can coexist. Label browser previews
   as web renders and list unsupported native behavior.
-- **SwiftUI, AppKit, Flutter, or another unsupported renderer:** report the mismatch and propose
-  that platform's preview/catalog approach. Do not silently rewrite the UI in React or claim a
-  browser imitation represents native rendering.
+- **SwiftUI, AppKit, Flutter, or another unsupported renderer:** stop before any Storybook
+  work. Report the mismatch and propose that platform's own preview or catalog approach (for
+  example Xcode previews for SwiftUI and AppKit, Widgetbook for Flutter), then end with that
+  proposal for the user to decide. The catalog, publication and exploration steps below are for
+  Storybook catalogs. Do not silently rewrite the UI in React or claim a browser imitation
+  represents native rendering.
 
 Record a compact project contract in the existing design docs, defaulting to
 `docs/design/workbench.md`. It should let another agent find the catalog and run the workflow:
@@ -93,8 +96,10 @@ invent a comprehensive design system or restyle the app as part of baseline setu
    stateful screen. Check that fixture and stored state remain isolated and that the expected
    state still renders. Compare against the app as above; passing assertions alone does not
    establish visual fidelity.
-6. Set up online access and commit-linked publication using
-   [publication and history](references/publication.md). Reuse an authorized host and access
+6. Set up online access and commit-linked publication only when the user asked for online
+   previews or the repository already publishes its catalog; otherwise finish with the local
+   catalog and name publication as an optional next step. When it applies, use
+   [publication and history](references/publication.md) and reuse an authorized host and access
    policy. If no destination is established, prepare the build and publishing configuration,
    then resolve that concrete hosting/access decision. Local preview readiness is partial
    completion when online access was requested.

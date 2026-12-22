@@ -80,6 +80,21 @@ where most flags appear, and stop a fix that trips an unlisted one. When the cod
 disagree, the user decides which is wrong: calling it a bug does not lift the first flag, and no
 fix rewrites a promise to fit.
 
+## Regression risk
+
+Every fix is rated `low` or `high` by how likely it is to break what works today; size plays no
+part. It is `high` when the change touches:
+
+- code that a smoke-list workflow, a hotspot or many callers run through
+- timing, ordering, concurrency, lifecycle or state ownership
+- an error, retry, fallback or cleanup path
+- behaviour no test or smoke check exercises
+- more than one area
+
+Reviewers and verifiers rate it, with the reason; workers re-rate it. A `high` fix the maturity
+allows goes out **guarded**: alone in its batch, behind a pinning test written first that passes
+on the baseline, with the smoke list run after integration.
+
 ## The contract
 
 State the one for the mode at the gate.
@@ -185,14 +200,14 @@ questions are mandatory wherever they fall in its tree:
   events through the OS or the shipped binary (an example app with posted clicks and keys, the
   CLI in a shell, a browser), never calls into the code.
 - **With `--fix`:**
-  - **How settled the project is.** Ask it first: it sets the fix policy's default and the
-    change budget (source-line growth over the baseline, tests and docs excluded):
+  - **How settled the project is.** Ask it first: it sets the fix policy's default and what
+    happens to fixes with a `high` regression risk:
 
-    | Maturity | Default fix policy | Budget |
+    | Maturity | Default fix policy | `high` regression risk |
     |---|---|---|
-    | Settled ("done", maintenance only) | bugs with a `common` or `plausible` reach, and doc errors; everything else to the TODO | 5% |
-    | Active | the above, plus improvements of half a day or less and tidy-ups in code a fix already touches | 15% |
-    | Overhaul | bugs, tidy-ups and doc errors; improvements of half a day or less | none |
+    | Settled ("done", maintenance only) | bugs with a `common` or `plausible` reach, and doc errors; everything else to the TODO | judgment item, bugs included |
+    | Active | the above, plus improvements of half a day or less and tidy-ups in code a fix already touches | bugs guarded; the rest judgment items |
+    | Overhaul | bugs, tidy-ups and doc errors; improvements of half a day or less | goes out guarded |
 
     Under Settled and Active, `rare` and `misuse` bugs go to the TODO.
   - The **fix policy** per class, starting from that default. In the walkthrough it sets the
@@ -235,7 +250,7 @@ end, with the ledger as its brief.
 
 ## Plan approval
 
-Present the framing (including promises, maturity, fix policy and budget), the type tags, the
+Present the framing (including promises, maturity, fix policy and the regression-risk rule), the type tags, the
 baseline smoke results, the aspect plan with Skipped, the Workers table and the contract for
 the mode. Then ask:
 
@@ -247,8 +262,7 @@ Wait for an explicit yes. A reply that changes scope gets settled and a revised 
 `--auto`, announce after the yes: **"The review is starting. I'll decide details myself, hold
 major user-facing changes for the end, and send milestone pings."** Only now create the work folder
 and add it to `.git/info/exclude`. Confirm with `git check-ignore .codebase-review` that it is
-excluded. Then write `programme.md`, recording the base commit, the user's approval message and
-the baseline size (source, test and README lines, with the command that counted them).
+excluded. Then write `programme.md`, recording the base commit and the user's approval message.
 Set `RUN` to the absolute path of `.codebase-review/run`.
 
 Before dispatching aspect reviewers, collect the approved extensions' evidence as described
@@ -345,11 +359,6 @@ the review. Prioritise batches that remove code; hand-offs usually begin during 
 **Bigger changes go through `chipshot` or `longshot`.** A finding or theme that spans areas,
 changes a shared interface, or costs more than about half a day goes alone in its brief, marked
 `Approach: plan` (or `longshot` for multi-hour work).
-
-**Track the change budget.** After each integration, recount source lines as the baseline was
-counted. Past the budget, bugs still go out, but every improvement and tidy-up not yet handed
-off waits on one question: fix them anyway, or move them to the TODO? Ask it at the next aspect
-close in the walkthrough; under `--auto` it is a wave item.
 
 ## Phase 6 — Synthesis
 
@@ -487,7 +496,7 @@ User: *"codebase-review --fix --auto. Big repo. Hold anything that changes what 
 major way. I'll run workers."*
 
 Actions:
-1. Interview: Active, so a 15% budget; a flow or default change is major. The smoke list fails
+1. Interview: Active, so `high`-risk improvements are held; a flow or default change is major. The smoke list fails
    one check on the baseline, which becomes the first finding.
 2. Setup: worktree `../app-cr-w1` and clone `../app2`, each running `crew join <lead>`. Gate, yes.
 3. Hand-offs from tier 3. A worker stops one fix that would change the saved format; it is held.

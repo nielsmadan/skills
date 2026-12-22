@@ -23,7 +23,7 @@ no conversation history.
 | Repo docs | wrong ADRs logged as D findings; fixed only in --fix | … |
 | Maturity | Active (user: "still adding features") | … |
 | Fix policy | bugs (common/plausible) fix; improvements fix if ≤ ½ day; major UF and risk flags held | … |
-| Change budget | 15% source growth; past it, improvements and tidy-ups are held | … |
+| High regression risk | bugs go out guarded (alone, pinning test first, smoke list after); improvements and tidy-ups held | … |
 | Major user-facing means | changes a flow, a screen's content or a default a user would notice | … |
 | Integration | branch `main` in <path>; ff-only | … |
 | Promises | "Tab can be recorded" (README:12); "click a field to record" (user) | … |
@@ -32,7 +32,6 @@ no conversation history.
 ## Start
 Base: <repo> <branch> <sha> · Approved: <user's reply, date> · Started: <ISO>
 Types: <path → type per repo or package> — <signals>
-Size: source <n> · tests <n> · README <n> lines — `<the command that counted them>` · now: source +<n>%
 Seams: <where a scope could not be drawn as whole paths: `cli.py` split by line range across 4 aspects; `src/` is 94 flat files, families only by prefix (attempt_*, poll*)>, or none
 
 ## Aspects
@@ -88,7 +87,7 @@ a roadmap item with its migration plan, for after the run's branches are integra
 ## startup (from [docs/startup.md](docs/startup.md), main @ 7f11450)
 
 - [ ] **ST-B1** ✔ · Should Fix · Reach: common (every fresh install) · UF: none · Risk: none ·
-  ruled: fix · B-3 — The config hook re-evaluates every flag with no user on the first download
+  Regression: high (startup order) · ruled: fix · B-3 guarded — The config hook re-evaluates every flag with no user on the first download
   and overwrites the user's flags.
   Fix: pass the last evaluated user; skip the hook for the initial fetch.
   `src/services/FeatureFlags.ts:46-52,407-425` · Depends: — · Touches: FeatureFlags.ts
@@ -107,6 +106,9 @@ a roadmap item with its migration plan, for after the run's branches are integra
 - **Risk** lists the risk flags from SKILL.md that the proposed fix trips, or `none`. Any flag
   rules the entry `held` (a judgment item, in the walkthrough). A worker that trips a new flag
   adds it, and the entry goes back to the user the same way.
+- **Regression** is the regression risk from SKILL.md, `low` or `high` with its reason in
+  brackets. The maturity decides what a `high` entry does; a worker that finds the fix riskier
+  than rated re-rates it, and the entry is ruled again.
 - **Audit** is the keep-audit verdict on a fixed entry: `real fix`, `worthwhile`, `churn` or
   `worse`. The last two become wave items, and end as `kept wave <n>` or `dropped <revert sha>`.
 - **Verification marks:** `✔` means the verifier confirmed it in the code. `✔ (likely)` means
@@ -200,6 +202,8 @@ anything that changes what a user sees or does is at least minor. Check the reac
 can actually produce the trigger, and downgrade it when only corrupt data, hostile input or API
 abuse can. Check the fix against these risk flags and add any it trips:
 {{Risk flags section from SKILL.md}}
+Rate the fix's regression risk, correcting the reviewer's rating where the code disagrees:
+{{Regression risk section from SKILL.md}}
 
 Write OUTPUT in the findings.md entry format. Return only the counts per verdict.
 Do not dispatch sub-agents or launch other agent CLIs. Modify nothing but OUTPUT.
@@ -219,6 +223,9 @@ defaults:
   removes, stop that finding: discard the change and report the flag with the simplest
   alternative. Do not finish it. The flags:
   <Risk flags section from SKILL.md, verbatim>
+- Re-rate each fix's regression risk as you implement it. A fix that turns out `high` when the
+  entry says `low` stops the same way as a new risk flag. A fix marked guarded gets its pinning
+  test first, committed before the change and passing on the unchanged code.
 - These are promises. Never narrow one, and never edit a doc to drop or soften one:
   <the framing's Promises, verbatim>
 - Doc changes follow the docs rule: fix what is wrong, add only what the doc's readers need,
@@ -289,8 +296,7 @@ Recording, not implementing.
 ```
 
 **Closing an aspect:** what was ruled (fix / todo / rejected / deferred, with IDs), anything a
-worker report changed, the readiness prompt under `--fix`, the budget question if it is due,
-and `Next: <aspect> — <one line on what it covers>. Ready when you are.`
+worker report changed, the readiness prompt under `--fix`, and `Next: <aspect> — <one line on what it covers>. Ready when you are.`
 
 ## Decision wave (`--auto`)
 
@@ -332,7 +338,7 @@ Held or deferred and still undecided: <IDs, one line each, or "none">.
 | Change | Flag or audit verdict | Simpler alternative | Decided | Commit |
 |---|---|---|---|---|
 | <one line> | persisted format / churn / … | <what was not done> | wave 1 / aspect auth | 3b1c0de |
-Growth against the baseline: source +<n>% (budget <n>%), tests +<n>%, README +<n>%.
+Guarded `high`-risk fixes: <IDs, each with its pinning test and the smoke result after it>. Held for regression risk: <IDs, or none>.
 
 ## Behaviour changes no finding asked for
 <From the keep audit, each with its commit and what was decided, or "none".>
