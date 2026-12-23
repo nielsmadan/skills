@@ -160,12 +160,16 @@ Look for `.codebase-review/programme.md` at the repo root.
 - **Found:** read `programme.md` and the ledger. Print **Now**, **Next** and the in-flight
   batches. Run `crew status`, read any report in `reports/` not yet integrated, and integrate
   it. Then continue from **Now** without re-asking framing questions; in the walkthrough,
-  re-present the item **Now** points at. A programme on disk is not approval for new scope.
+  re-present the item **Now** points at. Resolve the saved model tiers in the active harness.
+  For an older programme with a `Model` column, recover the intended tier using the role table
+  below and any explicit model choices in the plan, then store `Model tier`. A programme on disk
+  is not approval for new scope.
 - **Not found:** run the recon.
 
 Recon comes before any question. Read the instruction files (`AGENTS.md`, `CLAUDE.md`,
 `README.md`), the docs tree and ADRs, the stack and build files, the test setup, the CI and
-lint config, the git state of every candidate repo, and any sibling checkouts. Use at most 3 read-only `Explore` agents, one per repo.
+lint config, the git state of every candidate repo, and any sibling checkouts. Use at most 3
+read-only mid-tier recon agents, one per repo.
 Draft the **system overview** from this (the first Core aspect in `references/aspects.md`), so
 the interview is concrete. In it:
 
@@ -227,7 +231,7 @@ Answer the user's own opening questions with analysis in the first round. Do not
 
 Draft `programme.md` (format in `references/formats.md`) in the conversation: the framing, the
 type tags, the aspect list in catalog tier order, and the Skipped list. Each aspect gets scope
-paths, doc path, the sibling docs it builds on, its boundary with neighbours, the model, and
+paths, doc path, the sibling docs it builds on, its boundary with neighbours, the model tier, and
 which aspects run in parallel (disjoint scopes only, at most 3). Scope paths also tell the
 readiness analysis when an area is settled. Where a scope cannot be drawn as whole
 paths (a file split by line ranges, a flat folder divided only by filename prefix), record it
@@ -276,10 +280,10 @@ walkthrough, steps 1–5 run in the background: dispatch the next aspects' revie
 presenting the current one, so the next is verified when its walk begins. Never present an
 aspect before its verify step is done.
 
-1. **Review.** Dispatch the aspect reviewer (prompt in `references/formats.md`). It writes the
-   doc and `$RUN/findings-<aspect>.md`, and returns a 15-line summary. Include the applicable
+1. **Review.** Dispatch the aspect reviewer at its planned model tier (prompt in
+   `references/formats.md`). Collect the doc, `$RUN/findings-<aspect>.md` and a 15-line summary. Include the applicable
    extension guidance and evidence paths; do not create another aspect for the same concern.
-2. **Verify.** A fresh verifier re-checks each finding at its `path:line`, fixes the line
+2. **Verify.** A fresh mid-tier verifier re-checks each finding at its `path:line`, fixes the line
    numbers, rejects what the code disproves, and marks duplicates of existing ledger entries.
    A finding with no verification mark never gets handed off.
 3. **Second opinion, where it pays.** Invoke `second-opinion` for any of the following:
@@ -367,10 +371,10 @@ Run the synthesis aspects from `references/aspects.md` once every planned aspect
 1. **Consistency sweep** with `review-consistency`, over the competing patterns the aspects
    found.
 2. **Consolidation:** docs consistency and findings staleness at the current HEAD, as two
-   parallel agents. Under `--fix`, integrated batches have moved the code, so this pass also
-   retires findings that a fix resolved in passing.
+   parallel mid-tier agents. Under `--fix`, integrated batches have moved the code, so this pass
+   also retires findings that a fix resolved in passing.
 3. **Hotspots:** churn × size × fix commits.
-4. **Architecture and roadmap.** Use an `opus` agent with `review-architecture` as the lens. It
+4. **Architecture and roadmap.** Use a high-tier agent with `review-architecture` as the lens. It
    writes `architecture.md` and the Priorities section at the top of the ledger, and names the
    cross-cutting themes. Check the roadmap with `second-opinion`. With layout findings, it
    also writes the layout proposals to `docs/layout.md`. Their `L` entry is a judgment item
@@ -389,7 +393,7 @@ Start once the review is complete and every ready batch has been handed off and 
 Without `--fix`, only the deferred walkthrough items remain: walk them as judgment items.
 
 **Keep audit first**, because a fix that made the code worse looks just like one that made it
-better. Split `<base>..HEAD` by area into at most 4 slices, each for a fresh `opus` agent with
+better. Split `<base>..HEAD` by area into at most 4 slices, each for a fresh high-tier agent with
 the keep-audit prompt (`references/formats.md`), which never sees the rulings. It rates each
 change `real fix`, `worthwhile`, `churn` or `worse` and lists behaviour changes no finding asked
 for. Each `churn`, `worse` or unasked-for change becomes a keep-or-drop item; a drop is
@@ -453,16 +457,28 @@ commit or doc diff exists, and the report was printed here. If the end state is 
 folder", or a check fails, keep it and say what holds it under Blocked on you; a later run
 resumes and deletes it.
 
-## Model per role
+## Model tier per role
 
-Pass `model` on every dispatch. An omitted model silently inherits the session's top tier.
+Resolve the tier through the active harness's sub-agent model guidance and available models.
+`mid` is the standard tier for routine analysis and `high` is the stronger tier for complex
+reviews. Select the corresponding native model and reasoning effort or configured agent
+profile explicitly where the dispatch tool supports it. Without a local tier binding, select
+the closest available model and effort on the active provider. If the harness chooses the model
+itself, use its configured default and record the actual selection or that it was unavailable.
+The programme records tiers so it can resume in another harness.
 
-| Role | Model |
+Choose the native worker by its required capabilities. Recon agents need read-only access.
+Reviewers, verifiers and synthesis agents may write only the report files named in their briefs.
+If the native worker is read-only, ask it to return the complete contents of those files and
+save them in the lead session before proceeding. Use native result artifacts when available.
+Use the harness's normal dispatch mechanism and keep the independent reviewer and verifier contexts.
+
+| Role | Model tier |
 |---|---|
-| Recon (`Explore`) | `sonnet` |
-| Aspect reviewer | `opus` for foundations, security, architecture and feature deep dives; `sonnet` for inventories (docs, dependencies, agent setup, tooling) |
-| Verifier, consolidation | `sonnet` |
-| Architecture and roadmap, keep audit | `opus` |
+| Recon | `mid` |
+| Aspect reviewer | `high` for foundations, security, architecture and feature deep dives; `mid` for inventories (docs, dependencies, agent setup, tooling) |
+| Verifier, consolidation | `mid` |
+| Architecture and roadmap, keep audit | `high` |
 
 ## Examples
 

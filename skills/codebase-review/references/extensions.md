@@ -8,7 +8,7 @@ During recon, for each reviewed Git root, run the bundled helper:
 python3 <codebase-review-skill>/scripts/discover.py --root <repo> --harness codex
 ```
 
-Use the current harness (`claude`, `codex`, `cursor`, `droid`, `opencode`, or `pi`). It looks only in
+Use the current harness (`antigravity`, `claude`, `codex`, `cursor`, `droid`, `opencode`, or `pi`). It looks only in
 project-local skill directories for `codebase-review-*/SKILL.md`. The current harness's
 directory wins, followed by the other supported directories and legacy `.codex/skills`.
 Multiple rendered copies count as one logical extension per repository. The output lists

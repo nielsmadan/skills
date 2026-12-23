@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 ROOTS = {
+    "antigravity": ".agents/skills",
     "claude": ".claude/skills",
     "codex": ".agents/skills",
     "cursor": ".cursor/skills",

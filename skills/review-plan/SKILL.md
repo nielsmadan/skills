@@ -73,6 +73,7 @@ Launch each batch together as runtime capacity allows. Complete all selected per
 | **Adversarial** | Maximally critical review | read-only sub-agent |
 | **Research** | Relevant practices online | `research-tech` skill |
 
+Select the native model and reasoning effort or profile for the **high tier** for Alternatives, Robustness and Adversarial. Resolve the tier using the active harness's model guidance and explicitly select it where the dispatch tool supports selection.
 
 **The three reviewers return findings without editing files.** Disable delegation tools for these workers where supported; read-only access alone does not prevent delegation. A coordinating role requires named subtasks, a descendant limit, and a stopping condition.
 
@@ -156,7 +157,7 @@ Reviews the auth redesign plan with all agents including the research agent, whi
 
 ## Notes
 
-- Use the Skill tool for `second-opinion` and `research-tech` - do not write slash commands directly
+- Invoke `second-opinion` and `research-tech` through the harness's skill mechanism. Where no skill tool exists, read and follow the skill files directly.
 - External opinion provides model diversity (Codex)
 - The adversarial agent should be harsh - that's its job
 - Robustness review catches patterns that "work in testing, fail in prod" - see [references/robustness-patterns.md](references/robustness-patterns.md) for examples

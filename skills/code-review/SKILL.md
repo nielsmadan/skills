@@ -248,7 +248,7 @@ Announce what got auto-included. In comprehensive mode, use messages such as `De
 
 ### 3b.6. Preflight cleanup
 
-Before launching any review agent, invoke `review-tidy --fix` exactly once against the resolved scope. It owns the `review-comments` invocation and runs formatting after all cleanup edits; do not invoke comment cleanup separately.
+Before launching any review agent, run `review-tidy --fix` exactly once in the lead session against the resolved scope. Use the harness's skill mechanism or read and follow its `SKILL.md` directly. It owns the `review-comments` invocation and runs formatting after all cleanup edits. Do not invoke comment cleanup separately or assign the cleanup to a read-only reviewer.
 
 | Resolved scope | Arguments for review-tidy |
 |---|---|
@@ -271,6 +271,7 @@ Keep the file list resolved in Step 3b even if cleanup edits change git status. 
 
 ### 3c. Run the selected mode
 
+Select the native model and reasoning effort or profile for the **high tier** for the quick-mode reviewer and every comprehensive perspective. Use the **mid tier** for the Steps 4–5 scorers. Resolve both tiers using the active harness's model guidance and explicitly select them where the dispatch tool supports selection. Full review reasoning effort means the high tier's effort.
 
 #### Quick mode (`--quick`)
 
@@ -307,7 +308,7 @@ Launch the selected review perspectives in parallel, queuing successive batches 
 
 Each agent should output a list of issues. For each issue, include: what the problem is, where it is (file + line), and why it matters, and tag safe fixes `autofix` as defined in `references/agents.md`. Do NOT assign verdicts or effort — scoring happens in a separate pass.
 
-**Sub-agent invocation pattern.** When a sub-agent delegates to a sub-skill, pass the resolved scope through directly:
+**Sub-agent invocation pattern.** Name the sub-skill in the worker's brief and pass the resolved scope directly. Workers without a skill mechanism read the named `SKILL.md`. When the worker can resolve scope flags itself, pass the argument from this table:
 
 | Resolved scope | Argument passed to sub-skill |
 |---|---|
@@ -319,13 +320,14 @@ Each agent should output a list of issues. For each issue, include: what the pro
 
 All delegated review sub-skills (`review-architecture`, `review-security`, `review-perf`, `review-interfaces`, `review-cleancode`, `review-functional`, `review-consistency`, `review-correctness`, `review-typescript`, `test --review`) accept `--staged | --unpushed | --changed | --all`. No special-casing needed. The project's `review-project` skill is expected to accept the same scope flags — if it doesn't, pass it the target/file list instead.
 
+For a worker without shell access, including Pi's `reviewer`, pass the concrete file list from Step 3b.
 Inline agents (no delegation) work directly against the file list computed in step 3b.
 
 ## Step 3.5: External Advisor Reviews (--multi only)
 
 If `--multi` flag is present in $ARGUMENTS, also get external opinions:
 
-Use the **Skill tool** to invoke `second-opinion --quick`, which queries every external advisor it has configured, in parallel. (The advisor roster lives in the `second-opinion` skill — don't enumerate it here.) Phrase the prompt according to the resolved scope from step 3b:
+Invoke `second-opinion --quick` in the lead session using the harness's skill mechanism or by reading and following its `SKILL.md`. It queries every configured external advisor in parallel. Phrase the prompt according to the resolved scope from step 3b:
 
 - `staged` → "Review the staged changes (`git diff --cached`) in this repository."
 - `unpushed` → "Review the changes since the upstream merge base (`git diff '@{u}...HEAD'`) in this repository."

@@ -35,9 +35,9 @@ Types: <path → type per repo or package> — <signals>
 Seams: <where a scope could not be drawn as whole paths: `cli.py` split by line range across 4 aspects; `src/` is 94 flat files, families only by prefix (attempt_*, poll*)>, or none
 
 ## Aspects
-| # | Aspect | Tier | Model | Scope (paths) | Doc | Status | Findings |
+| # | Aspect | Tier | Model tier | Scope (paths) | Doc | Status | Findings |
 |---|---|---|---|---|---|---|---|
-| 5 | startup | 2 | opus | src/App.tsx, src/contexts/User*, ios/, android/ | docs/startup.md | verified | 10B 13O 10T |
+| 5 | startup | 2 | high | src/App.tsx, src/contexts/User*, ios/, android/ | docs/startup.md | verified | 10B 13O 10T |
 
 Aspect statuses: `queued → reviewing → verifying → verified`, then `walked` once the user has
 ruled on it (walkthrough).
@@ -129,7 +129,10 @@ a roadmap item with its migration plan, for after the run's branches are integra
 
 ## Aspect reviewer prompt
 
-Use a `general-purpose` agent with the model from the plan. It writes two files and nothing else.
+Use a worker at the model tier from the plan. It writes two files and nothing else.
+For all report-writing prompts, if the worker has read-only tools, replace the file-writing
+directives and counts-only reply with a request for the full contents of each named output file.
+The lead saves those contents at the specified paths and extracts the summary.
 
 ```
 Review one aspect of a codebase and write it up. You have no prior context.
@@ -183,7 +186,7 @@ you could not verify. Do not restate the findings.
 
 ## Verifier prompt
 
-Use a `general-purpose` agent, `sonnet` by default. It never sees the reviewer's reasoning, only
+Use a fresh mid-tier worker. It never sees the reviewer's reasoning, only
 the findings file.
 
 ```
@@ -240,7 +243,7 @@ Items: the verbatim entries from findings.md, including Touches and Depends.
 
 ## Keep-audit prompt
 
-Use a `general-purpose` agent on `opus`, one per slice. Give it the diffs and the findings'
+Use a fresh high-tier worker, one per slice. Give it the diffs and the findings'
 claims, never the rulings or the reasons a fix was chosen.
 
 ```
