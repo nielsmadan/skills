@@ -33,8 +33,8 @@ usual route for open questions, and save the task as noted, never as ready.
   so in step 5 so the user can correct it.
 - **Look for an existing task:** `cadet ls --all --project <id>`, then
   `cadet show --project <id> <key>` on the close ones. If one covers this, show it and ask
-  whether to extend it or add a new one. To extend, merge into its sections with `cadet edit`
-  instead of appending, keep its state and owner, and show the result before saving.
+  whether to extend it or add a new one. To extend, merge into its sections instead of
+  appending, keep its state and owner, show the result, then save it as step 5 describes.
 - **Look for something that already does it:** the repository, its docs, and the `--help` of
   the tools involved. If it exists, say so and ask what is missing.
 - **Decide where the change belongs,** which may be another repository than the current one.
@@ -116,20 +116,36 @@ with the line `Noted only, not ready to start.`
 
 Save after the user agrees, always through `cadet`, never by writing the task file:
 
-1. Add the task in the project's initial state: `cadet add --project <id> --literal "<title>"`,
-   with `--priority` and `--set <field>=<value>` where needed. It prints the key.
-2. Write the spec to a file, then put it into the task in one shell call:
+1. Write the spec to a file.
+2. Save it. If `cadet add --help` lists `--body-file`:
+   - **A new task** goes into the project's initial state, with `--priority` and
+     `--set <field>=<value>` where needed. The command prints the key:
+     `cadet add --project <id> --literal "<title>" --body-file <spec file>`
+   - **A task you extend** is not added again. This replaces its whole description, so read it
+     again just before and merge in what changed:
+     `cadet edit --project <id> <key> --body-file <spec file>`
+
+   Otherwise that Cadet is older. Add a new task with the same command without `--body-file`;
+   for a task you extend, read it again and merge, and add nothing. Then put the spec in with an
+   editor script, which also replaces the whole description:
 
    ```bash
    spec=<path to the spec file>
-   editor=$(mktemp) && printf '#!/bin/sh\ncat "$SPEC" >> "$1"\n' > "$editor" && chmod +x "$editor"
+   editor=$(mktemp) && cat > "$editor" <<'EOF' && chmod +x "$editor"
+   #!/bin/sh
+   { awk '{ print } /^---$/ && ++n == 2 { exit }' "$1"; echo; cat "$SPEC"; } > "$1.new" &&
+     cat "$1.new" > "$1" && rm "$1.new"
+   EOF
    SPEC="$spec" EDITOR="$editor" cadet edit --project <id> <key>
    rm "$editor"
    ```
 
-3. Read it back with `cadet show --project <id> <key>`. `cadet edit` can exit 0 without having
-   saved. Delete the spec file once the task holds it.
-4. If it is ready to start and the project has a separate state for that, move it there with
+   Run it as one shell call, without the indentation. If it says the backend does not support
+   edit, show the spec in the chat and say that this project needs a newer Cadet.
+3. Read it back with `cadet show --project <id> <key>`: with an editor, `cadet edit` can exit 0
+   without having saved. Delete the spec file once the task holds it.
+4. Leave the state of a task you extended alone. If a new task is ready to start and the
+   project has a separate state for that, move it there with
    `cadet mv --project <id> <key> <state>`. Do this last: a ready task may be picked up at
    once. Otherwise leave it in the initial state and say so.
 
