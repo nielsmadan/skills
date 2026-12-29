@@ -1,6 +1,6 @@
 ---
 name: squash-commits
-description: Squash unpushed commits into clean, higher-level feat/fix/chore commits that follow the project commit policy. Use when local history has too many small/WIP/fixup commits (common after superhuman or gsd runs), or the user says "squash commits", "squash my commits", "tidy history", "clean up commits", "combine commits before pushing".
+description: Squash unpushed commits into clean, self-contained commits that follow the repository's commit format. Use when local history has too many small/WIP/fixup commits (common after superhuman or gsd runs), or the user says "squash commits", "squash my commits", "tidy history", "clean up commits", "combine commits before pushing".
 argument-hint: '[--conservative] [base-ref]'
 effort: medium
 ---
@@ -10,10 +10,9 @@ effort: medium
 # Squash Commits
 
 Combine the unpushed commits on the current branch into the smallest set of clean,
-self-contained commits, each adhering to the commit policy (`feat`/`fix`/`chore`,
-**no scopes**, subject only). Superhuman/gsd-style runs leave many superfluous
-commits — initial work, follow-up fixes, tests, docs — that belong together as one
-higher-level feature commit.
+self-contained commits in the applicable commit format. Superhuman/gsd-style
+runs leave many superfluous commits — initial work, follow-up fixes, tests, docs —
+that belong together as one higher-level feature commit.
 
 An explicit request to squash commits authorizes this workflow: choose the grouping
 and proceed without a separate plan-approval step. Ask only when materially different
@@ -45,8 +44,8 @@ is recoverable from the branch reflog after the verified ref move.
 - **No interactive rebase.** `git rebase -i` is unsupported in this harness. Use the
   rebuild method below.
 - **Leave no persistent helper state.** Do not create backup tags, branches, or stashes.
-- **Leave no temporary files.** Use subject-only commit messages, so no message files are
-  needed. Git's normal reflog and unreachable-object retention are not helper state and
+- **Leave no temporary files.** Pass commit messages inline with `git commit-tree -m`.
+  Git's normal reflog and unreachable-object retention are not helper state and
   can be left to normal expiry/GC.
 
 ## Workflow
@@ -109,17 +108,18 @@ its docs become one. The goal is the smallest set of commits that each stand on 
 typo", "address review", "oops") into the substantive commit they belong to. Leave
 genuinely distinct logical commits as separate groups.
 
-For each group, write a new message per the commit policy:
+Check the repository's `AGENTS.md` and `CLAUDE.md` for a commit format. Use it for
+each group's message and use the same subject format for pull request titles.
+
+When the repository specifies no format, use these defaults:
 - Type is exactly one of `feat` / `fix` / `chore`. **No scopes, no parentheses** — write
   `feat: add login button`, not `feat(ui): ...`.
   - `feat` — a user-noticeable addition. `fix` — a user-noticeable bug fix.
     `chore` — everything else (refactor, tests, docs, internal).
-  - If a group mixes a feature and an unrelated fix, that's a sign they shouldn't be one
-    group — split them.
-- Omit the body. Use a single subject line so this workflow needs no temporary message
-  files.
+- Omit the body.
 
-Briefly summarize the chosen groups and continue to Step 5 without waiting for approval.
+Keep unrelated features and fixes in separate groups. Briefly summarize the chosen
+groups and continue to Step 5 without waiting for approval.
 Routine message wording and clear feature/fixup boundaries are yours to decide.
 
 If reading the diffs leaves a genuine toss-up between materially different groupings
@@ -146,6 +146,8 @@ git commit-tree '<group1_tip>^{tree}' -p <BASE> -m '<group1-subject>'   # prints
 git commit-tree '<group2_tip>^{tree}' -p <N1> -m '<group2-subject>'     # prints N2
 # ...one command per group; the last SHA printed is NEWTIP
 ```
+
+Pass an additional `-m` for any required commit body.
 
 Each new commit is exactly the snapshot at its group's tip, so nothing is merged and
 nothing can conflict. Do **not** use `git merge --squash` for this: a squash merge records

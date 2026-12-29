@@ -1,6 +1,6 @@
 ---
 name: commit
-description: Commit ONLY the changes this session made, never another agent's work in the same checkout. With a message argument, makes one commit; with no argument, splits the session's work into the fewest self-contained commits and generates a short message for each — feat/fix/chore in the user's own repos, the repo's own history convention elsewhere. Use when the user says "commit", "commit this", "commit my changes", "commit just my/this session's changes", or invokes commit — especially when multiple agents share one working tree.
+description: Commit ONLY the changes this session made, never another agent's work in the same checkout. With a message argument, makes one commit; with no argument, splits the session's work into the fewest self-contained commits and generates a short message for each using the repository's instructions before applying the shared commit policy's defaults. Use when the user says "commit", "commit this", "commit my changes", "commit just my/this session's changes", or invokes commit — especially when multiple agents share one working tree.
 effort: medium
 ---
 
@@ -110,17 +110,19 @@ and only those — nothing from another session, nothing from a later group.
 
 **Blank** → first decide, once per run, which convention applies:
 
-1. **The user's own repo** → the house format below. A repo is the user's own
+1. **Format in repository instructions** → check the repository's `AGENTS.md` and
+   `CLAUDE.md` and follow any commit format they specify.
+2. **The user's own repo** → the house format below. A repo is the user's own
    when their instructions say their commit format covers it (typically by
    remote owner — check `git remote get-url origin` against what they list).
-2. **Any other repo** → match the repo's history. Read it with
+3. **Any other repo** → match the repo's history. Read it with
    `git log --no-merges -30 --format='%s%n%b%n--'` and copy what the majority
    does: prefix style (Conventional Commits types and scopes, `area:`,
    `[component]`, plain sentence), capitalization, mood, trailing period,
    subject length, and whether commits carry a body. If every recent commit has
    `Signed-off-by`, commit with `-s`. Never invent a ticket or issue number the
    convention wants — leave it out and say so in the report.
-3. **No convention to match** (fewer than ~5 commits, or no majority style) →
+4. **No convention to match** (fewer than ~5 commits, or no majority style) →
    the house format.
 
 House format:
@@ -128,6 +130,8 @@ House format:
   works), or `chore` (everything else). No scopes/parentheses.
 - Format: `type: short description`, lowercase, imperative, no trailing period.
 - Body: omit it, or one short sentence of *what* — never why/how, no essays.
+
+Use the same subject format for pull request titles.
 
 Whichever convention applies: if a group's subject needs an "and" to cover it,
 the grouping was too coarse; if two groups would get near-identical subjects, it

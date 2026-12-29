@@ -138,7 +138,9 @@ Then write the complete ordered implementation plan immediately:
 
 1. Partition all proposed fixes into the fewest logical implementation groups. Keep a fix with its tests, docs, generated output, and dependent findings in the same group. Split only changes that stand alone and can be committed independently.
 2. Order groups by prerequisites and root causes before dependents and symptoms. Within a group, list the concrete changes in execution order.
-3. Record the included finding IDs, dependencies, expected files, verification, and proposed `feat`, `fix`, or `chore` commit subject for every group.
+3. Record the included finding IDs, dependencies, expected files, verification, and proposed commit subject for every group.
+   Follow any commit format in the repository's `AGENTS.md` or `CLAUDE.md`. When the repository specifies no format,
+   use `feat:`, `fix:`, or `chore:` with a short subject and omit the body by default. Pull request titles follow the same subject format.
 4. Check the proposal against every actionable finding. Every ID must appear as a proposed fix, proposed ignore, or open decision, and every proposed fix must belong to exactly one implementation group.
 5. Set the workflow state to `plan-review` and `Next` to `Await whole-plan approval`.
 
@@ -185,7 +187,7 @@ Process implementation groups in dependency order:
    - Never stage `.review-todo.md` or a pre-existing/user-owned hunk.
    - Preserve unrelated staged changes. If they cannot be excluded safely without disturbing the user's index, set the workflow to `blocked` and ask the user to clear or authorize index handling.
    - Inspect the staged diff before committing.
-   - Use only `feat:`, `fix:`, or `chore:` with a short subject and no body by default.
+   - Use the commit format identified in Step 3.
    - Keep dependent code, tests, docs, and generated files in the same commit.
    - Never bypass hooks and never push.
 6. Record the commit hash and subject in each included finding and in the implementation group.
