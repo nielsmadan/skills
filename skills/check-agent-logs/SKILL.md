@@ -1,6 +1,6 @@
 ---
 name: check-agent-logs
-description: Search past Claude Code, Codex, Cursor CLI, Devin CLI, Droid, and Pi session logs to recover context from earlier work across the current project and sibling checkouts. Use when a bug, topic, or decision was handled in a previous session but its agent or checkout is unknown; when the user says "we fixed/discussed this before", "find the session where", "recover prior context", "check agent logs", "check Claude projects", "search past sessions/transcripts", or "which checkout was that in". Do not use for aggregate failure-pattern analysis; use review-logs for that.
+description: Search past Antigravity, Claude Code, Codex, Cursor CLI, Devin CLI, Droid, OpenCode, and Pi session logs to recover context from earlier work across the current project and sibling checkouts. Use when a bug, topic, or decision was handled in a previous session but its agent or checkout is unknown; when the user says "we fixed/discussed this before", "find the session where", "recover prior context", "check agent logs", "check Claude projects", "search past sessions/transcripts", or "which checkout was that in". Do not use for aggregate failure-pattern analysis; use review-logs for that.
 ---
 
 <!-- Generated from https://github.com/nielsmadan/agentic-coding — edits here are overwritten. -->
@@ -20,16 +20,18 @@ Use a distinctive string such as an error message, symbol, ticket ID, or unusual
 phrase:
 
 ```bash
-slimetrail search "QUERY" [--agent claude,codex,cursor,devin,droid,pi|current] [-i] [-E] [-w]
+slimetrail search "QUERY" [--agent AGENTS] [-i] [-E] [-w]
+slimetrail search "QUERY" --agent antigravity,opencode
 ```
 
 - Matching is a **literal substring with smart case**: a query with an uppercase
   letter is case-sensitive. Pass `-i` for case-insensitive, `-E` for a Rust regex
   (no look-around or backreferences), `-w` for whole words. Put `--` before a query
   that starts with `-`.
-- `--agent` takes a comma-separated list; without it all six agents are searched.
-  `--agent current` selects the harness running the skill (from `AGENT_HARNESS`).
-  OpenCode sessions are not searched.
+- `--agent` accepts comma-separated or repeated values. Use `antigravity`,
+  `claude`, `codex`, `cursor`, `devin`, `droid`, `opencode`, or `pi` to select
+  harnesses. The default is `all`, or the agents named in `--session` refs.
+  `--agent current` selects the harness running the skill from `AGENT_HARNESS`.
 - `--scope siblings` is the default: the current checkout and its sibling
   directories. `--scope current` searches only the current checkout; `--scope all`
   searches every recorded project. `--cwd DIR` changes the reference directory.
