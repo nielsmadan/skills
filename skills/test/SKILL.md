@@ -1,6 +1,6 @@
 ---
 name: test
-description: "Assess test state and run the right action (default, no args): run the suite, then find failures, coverage gaps, quality issues, and slow or redundant tests and route into fix, generate, review, or thin. Explicit modes: review (--review, check test quality), generate (--generate TARGET, create lean tests), thin (--thin [TARGET], measure and safely remove redundant tests). Scope: --staged, --unpushed, --changed, --all, or context-based. Use when unsure what the tests need, or for test quality, creation, or thinning."
+description: "Assess test state and run the right action (default, no args): run the suite, then find failures, coverage gaps, quality issues, and slow, redundant, or valueless tests and route into fix, generate, review, or thin. Explicit modes: review (--review, check test quality), generate (--generate TARGET, create lean tests), thin (--thin [TARGET], make the suite easier to maintain and faster by safely removing valueless or redundant tests). Scope: --staged, --unpushed, --changed, --all, or context-based. Use when unsure what the tests need, or for test quality, creation, or thinning."
 argument-hint: "[ (no args = assess) | --review | --generate <target> | --thin [target]] [--staged | --unpushed | --changed | --all]"
 effort: high
 ---
@@ -57,7 +57,7 @@ principles* — and differ in what they do with the result:
 | **(no args) — assess** | Run the suite, survey failures / gaps / quality / bloat, propose & run an action plan | No → plan, then runs your picks | whole suite + code surface |
 | `--review [target]` | Check test quality against the principles | No → findings | context (or `<target>`) |
 | `--generate <target>` | Create lean tests for behavior that lacks them | Yes — new/extended test files | the target |
-| `--thin [target]` | Measure timings, find slow/duplicate/overlapping tests, and prove which can go safely | No → report, then removes only approved & proven groups | whole suite (or `<target>`) |
+| `--thin [target]` | Cut upkeep and run time: find valueless, redundant, and slow tests, and show which can go safely | No → report, then removes only approved, justified tests | whole suite (or `<target>`) |
 
 **Assess is the default** — it's what a bare `/test` runs (see "Which mode runs"
 above). It runs the suite, classifies what's required, and routes into the modes
@@ -77,7 +77,7 @@ below. The explicit modes are opt-in via their flag.
 /test --generate --staged          # Generate tests for staged code changes
 /test --generate --unpushed        # Generate tests for code changed across unpushed commits
 /test --generate --changed         # Generate tests for unstaged code changes
-/test --thin                       # Measure suite, find slow/redundant candidates, prove safe removals
+/test --thin                       # Measure suite, find valueless/redundant/slow tests, show what can go safely
 /test --thin <target>              # Thin a specific test file, directory, or module
 /test --thin --staged              # Thin test files touched by staged changes
 /test --thin --unpushed            # Thin test files changed across unpushed commits
@@ -149,7 +149,7 @@ One test checks one behavior.
 
 ### 12. Measure First
 
-Before optimizing or removing tests, measure run times with the project's own runner and look at the slowest tests first.
+Before optimizing or removing tests, measure run times with the project's own runner. Start with the slowest tests when the aim is speed; a fast test still costs upkeep, so judge its value too.
 
 For BAD/GOOD code examples of these principles, see `references/principles-examples.md`.
 
@@ -184,7 +184,7 @@ generates, rewrites, or removes tests without your go-ahead — the plan comes f
      in-scope files. Focus coverage checks on unit tests of our own logic.
    - Map the code surface → existing tests to find untested behavior that
      matters, and note obvious bloat (slow unit tests starting subprocesses,
-     duplicate tests, or cross-level overlap).
+     duplicate tests, cross-level overlap, or tests without a useful assertion).
 
 2. **Classify into action lanes (priority order):**
    - **Failing tests → Fix (top priority).** A red suite outranks everything;
@@ -197,9 +197,9 @@ generates, rewrites, or removes tests without your go-ahead — the plan comes f
      (wrong level, subprocess/I/O in unit tests, testing dependencies,
      over-mocking internals, no meaningful assertions, brittle timing,
      order-dependence, implementation-coupling, low-signal patterns).
-   - **Slow or redundant tests → Thin.** Slowest tests, tests spawning
-     processes unnecessarily, likely duplicates, and checks repeated on two
-     levels that warrant a `--thin` pass.
+   - **Valueless, redundant, or slow tests → Thin.** Tests that protect none of
+     our behavior (even fast ones), likely duplicates, checks repeated on two
+     levels, unnecessary waits or process starts, and the slowest tests.
 
 3. **Report state + action plan.** One categorized, sequentially-numbered list:
    ```markdown
@@ -215,8 +215,8 @@ generates, rewrites, or removes tests without your go-ahead — the plan comes f
    ### Review (quality)
    3. {test_file} — {smell}
 
-   ### Thin (slow / redundant candidates)
-   4. {test_file}:{test} — {duration or overlap / duplication signal}
+   ### Thin (valueless / redundant / slow candidates)
+   4. {test_file}:{test} — {no useful assertion, overlap, wait, or duration}
 
    ### Healthy
    - {what's already solid — so the user knows it was checked}
@@ -421,7 +421,7 @@ Generating tests following these patterns...
 
 ## Thin Mode (`--thin`)
 
-Find slow, duplicate, and cross-level overlapping tests, prove which ones can be removed safely without losing defect detection, and prepare removals only after approval.
+Make the suite easier to maintain and, where possible, faster. Every test has to be read, updated, and checked, so one that protects nothing we care about can go even when that saves no time. A test that protects behavior goes only when another test demonstrably protects the same behavior.
 
 ### Scope
 
@@ -435,41 +435,41 @@ Find slow, duplicate, and cross-level overlapping tests, prove which ones can be
 
 ### Workflow
 
-1. **Verify safe-run & green baseline, measure first, and report candidates.**
-   - Check that running the scoped suite is feasible and safe (no unintended writes to real services or missing required deps). If running isn't feasible or safe, say so and stop after static candidate listing without proposing removals.
-   - Run the scoped suite using the project's own test runner with its timing output (see `references/framework-mapping.md`, e.g. `pytest --durations=20`, `python3 -m unittest --durations=20`, `go test -v`). Record the exact command, scope, total test count, total runtime, and baseline coverage using the project's coverage command (or record honestly that no coverage command is configured).
-   - **Require a green baseline:** if any test in the scoped suite fails, stop and fix the failures first — never thin on top of a broken suite.
-   - Inspect the measured results and test source to list **candidates** in four buckets:
-     - **Slowest tests** (ranked by measured duration),
-     - **Process starts & heavy I/O** (tests spawning subprocesses/binaries or touching network/disk/sleep, especially in unit suites),
-     - **Likely duplicates** (multiple tests exercising the same code path or repeating whole-output assertions),
-     - **Cross-level overlap** (higher-level/integration tests checking cases already covered by unit tests).
-   - **Never infer redundancy from a passing history.** A test that has never failed may be guarding a critical invariant; passing history is never evidence that a test can be removed.
-   - Clearly distinguish **candidates** from **confirmed removals** — at this stage, nothing is a confirmed removal.
+1. **Measure a green baseline and list candidates.**
+   - Check that running the scoped suite is feasible and safe (no unintended writes to real services or missing required deps). If not, say so and stop after a static candidate list without proposing removals.
+   - Run the scoped suite with the project's own runner and its timing output (see `references/framework-mapping.md`). Record the exact command, scope, test count, runtime, and coverage from the project's coverage command (or that none is configured). Repeat the run when you will compare times; a difference smaller than the spread between runs is not a saving.
+   - **Require a green baseline:** if any test in scope fails, stop and fix it first.
+   - Read the tests, fast ones included, and list **candidates**:
+     - **No apparent value:** restates a constant, tests only a dependency or the language, asserts internal calls although the result could be checked, or has no assertion that a fault in our code could fail,
+     - **Likely duplicates** and **cross-level overlap** with lower-level tests,
+     - **Slowest tests, process starts, and heavy I/O.**
+   - List **unnecessary waiting** (sleeps, polling intervals, timeouts that always run out) separately from work. Fixing a wait keeps the test and often saves more time than removals do.
+   - Take a small batch, starting with tests of no apparent value, which are cheap to judge. For a test that protects behavior, keep it if the proof would cost more than the upkeep and time it saves; never shorten the proof. There is no minimum time saving for a removal, and no target for suite duration or test count.
 
-2. **Check provenance and prove full redundancy with intentional defects in a disposable copy.**
-   - **Check provenance first:** inspect git history (`git log -L` / `git log -S`), commit messages, and issue references for each candidate — including the original fix when available — to identify regression tests and the full set of behaviors the candidate was written to protect.
-   - **Map every protected behavior:** a test may be removed **only** if every behavior it protects is mapped to a retained test and a matching demonstrated fault. A single shared failure does not prove redundancy across all behaviors a test protects, nor does it make a regression test eligible for deletion.
-   - Create a disposable copy so the active checkout stays untouched while probing (e.g., `git worktree add --detach <scratch dir> HEAD` and apply `git diff HEAD --binary` if there are uncommitted changes, or copy to a temporary directory). Remove the disposable copy when done.
-   - For each candidate group and each protected behavior:
-     1. Identify the specific behavior or defect the candidate guards.
-     2. Introduce an intentional defect in the code under test in the disposable copy.
-     3. **Confirm the mutation landed** (grep or `git diff` on the mutated construct — a silent no-op looks identical to a passing test).
-     4. Run the candidate test(s) to confirm they **fail** on that defect.
-     5. Run the retained test(s) to confirm they **also fail** on that exact defect.
-     6. Restore the mutated code before testing the next defect.
-   - If the retained tests pass on any defect, if the candidate catches a distinct bug, or if any protected behavior or regression provenance is in doubt, **keep the test**.
+2. **Choose a route for each candidate.**
+   - Check provenance first: `git log -L` / `git log -S`, commit messages, issues, and test names or comments. If it is unclear, for example because history was squashed, record that and keep the test if it may guard a fixed bug.
+   - **No value:** go through the test assertion by assertion and say why losing each one loses no meaningful behavior of this project. That reasoning is the evidence; no retained test or fault is needed. If any assertion matters or is in doubt, use the next route or keep the test.
+   - **Protects behavior:** prove in step 3 that every meaningful assertion survives elsewhere.
+   - **Fixed bug (overrides No value):** keep the test, or move it to a lower level once step 3 shows the new test catches the same bug.
+   - **When in doubt, keep it.** Passing history and equal coverage percentages are context, never proof.
 
-3. **Preserve regression coverage.**
-   - Tests written for a fixed bug (found via provenance or test comments/names) stay, or move to a lower level only after verifying in the disposable copy that the lower-level test catches the exact same bug.
+3. **Prove that protected behavior survives, in a disposable copy.**
+   - Work in an isolated copy (e.g. `git worktree add --detach <scratch dir> HEAD`, plus uncommitted changes) and remove it afterwards. Confirm the tests load the code **from that copy**, e.g. by printing the module's `__file__` in Python: an editable install or stale build can silently test the original.
+   - List each meaningful assertion of each candidate, separately for every parameter value, with the path, key, view, or state it exercises.
+   - Before proposing removals, ask one independent reader (a sub-agent, or the project's normal reviewer when none is available) which realistic faults only the candidate would catch. Give it the candidates, the retained tests, and the code, and test the faults it names. Until those faults are named and tested, report the candidate as awaiting proof, not as a proposed removal or move.
+   - For each assertion:
+     1. Run candidate and retained test without a fault; both must pass.
+     2. Introduce a fault **where the candidate looks**: that branch, key, view, or state. A fault in shared code fails many tests and does not show that the retained test covers this case.
+     3. Confirm the fault landed (`git diff` or grep).
+     4. Run both. Each must fail **at the assertion about this behavior**. A failure in import, startup, or setup proves nothing, unless that startup behavior is what the test checks.
+     5. Restore the code.
+   - A replacement or extended test may be written in the copy before approval; it needs the same proof.
+   - If the retained test passes on a realistic fault the candidate catches, keep the candidate or add the missing check to the retained test and prove it again.
+   - Note behavior that only a snapshot or golden file would still cover.
 
-4. **Report candidates vs. confirmed removals and ask for approval.**
-   - Do not delete or edit tests in the working tree until the user approves the proposed removals.
-   - Use the output format below so every proposed removal shows the candidate's provenance, every protected behavior mapped to a retained test, confirmation that each mutation landed, the failing candidate, and the retained test that caught it.
+4. **Report and ask for approval.** Do not edit or delete tests in the working tree until the user approves. Keep the report short, using the format below.
 
-5. **Land removals in a separate PR with before/after metrics.**
-   - Keep test removals in their own pull request, separate from feature or refactor changes.
-   - Re-run the suite and coverage command using the **exact same scope and commands** as the baseline, and include before-and-after **test count**, **run time**, and **coverage** in the PR description (reporting unavailable data, such as a missing coverage tool, honestly).
+5. **Land removals in a separate PR.** Keep them apart from feature, refactor, and wait fixes. Re-run the baseline's exact commands and scope, and give before-and-after test count, test lines or fixtures removed, run time, and coverage, naming anything unavailable.
 
 ### Output Format
 
@@ -477,28 +477,32 @@ Find slow, duplicate, and cross-level overlapping tests, prove which ones can be
 ## Test Thinning Report: {scope}
 
 **Command:** `{runner command with timing flag}`
-**Baseline:** {N} tests · {T}s runtime · coverage {Z}% (or "no coverage command configured")
+**Baseline:** {N} tests · {T}s runtime ({runs, spread}) · coverage {Z}% (or "no coverage command configured")
+**Slowest:** {file}:{test} — {D}s ({what it spends the time on})
+**Proposed saving:** {n} tests · {l} test lines · {fixtures/helpers} · {time, or "no measurable time"}
 
-### Slowest Tests
-- {file}:{test} — {D}s ({reason, e.g. spawns subprocess})
+### Waits to Fix (tests stay)
+1. {file}:{test} — {what it waits for} · {D}s
 
-### Candidate Signals
-- **Process starts / heavy I/O:** {file}:{test} — {what it starts or touches}
-- **Likely duplicates:** {group} — {why they appear to overlap}
-- **Cross-level overlap:** {higher-level test} vs. {unit test}
+### Remove: No Value
+2. `{file}:{test}` — {provenance}
+   - `{assertion}` — {why losing it loses no behavior of ours}
 
-### Confirmed Removals (proven redundant across all protected behaviors)
-1. Remove `{file}:{test}` (keep `{retained_file}:{retained_test}`)
-   - **Provenance:** `{commit / issue or "feature test, no regression link"}`
-   - **Protected behavior -> defect introduced:** `{behavior}` -> `{file}:{line}` — {change} (verified landed)
-   - **Candidate result:** FAILED ({short error})
-   - **Retained result:** FAILED ({short error})
+### Remove: Behavior Protected Elsewhere
+3. `{file}:{test}[{case}]` (keep `{retained_file}:{retained_test}`) — {provenance}
+   - `{assertion}` -> fault at `{file}:{line}`: {change} -> both failed at {candidate assertion} / {retained assertion}
 
-### Candidates Kept (unique coverage, regression test, or insufficient evidence)
-- `{file}:{test}` — {why kept, including provenance / observed overlap / unmapped behavior}
+**Checks:** code loaded from {path} · controls passed · faults confirmed landed · independent reader: {faults it named, results}
+**Left to a snapshot only:** {behavior, or "none"}
+
+### Awaiting Proof (not yet up for approval)
+- `{file}:{test}` — {what is proven so far; faults the reviewer still has to name}
+
+### Kept
+- `{file}:{test}` — {fault only it catches, fixed bug, or what is in doubt}
 
 ### Next Step
-Approve removals (by number, `all`, or `none`) to apply them in a separate PR with before/after counts, runtime, and coverage.
+Approve wait fixes and removals (by number, `all`, or `none`). Removals go in their own PR with before/after figures.
 ```
 
 ---
@@ -510,7 +514,7 @@ Approve removals (by number, `all`, or `none`) to apply them in a separate PR wi
 
 Detects the framework, runs the suite with timings, and checks coverage, then reports a
 numbered plan: failing tests to fix first, missing behavior to generate tests for,
-existing tests with quality smells to review, and slow or redundant candidates to thin —
+existing tests with quality smells to review, and valueless, redundant, or slow candidates to thin —
 plus what's already solid. Asks which to run and executes your picks.
 
 **Generate tests for a payment function:**
@@ -523,10 +527,14 @@ Detects the project's test framework and patterns, then generates lean unit test
 
 Reviews staged test files against the testing principles. Flags tests that mock internal modules instead of separating logic from I/O, tests duplicating unit cases at the integration level, and tests with no meaningful assertions.
 
-**Thin a slow test module safely:**
+**Thin a test module:**
 > /test --thin tests/test_parser.py
 
-Runs the module with the runner's timing flag, lists the slowest tests, process starts, likely duplicates, and cross-level overlaps, then tests candidate removals against intentional defects in a disposable copy (confirming each mutation landed). Reports confirmed removals separately from kept candidates and waits for approval before editing.
+Measures the module and finds two candidates. `test_options_fields` only reads back the
+values it passed to a plain data class: no value, so it is proposed for removal with that
+reason although it takes no measurable time. `test_parse_units[year]` looks like a
+duplicate of `[month]`, and a fault in their shared helper fails both. A fault in the
+`year` branch fails only `[year]`, so it stays. Reports both and waits for approval.
 
 ## Troubleshooting
 
@@ -559,10 +567,10 @@ locate the slowest areas first. State the measurement limit in the report.
   propose a plan, and run the user's picks. It's the entry point when you don't
   yet know what the tests need.
 - All modes share the same principles — review checks, generate applies, thin
-  measures and proves safe removals, and assess triages and routes.
+  measures and, once approved, removes what protects nothing or is proven protected elsewhere, and assess triages and routes.
 - Reach for an explicit mode when you already know the action: `--review` for a
   quality pass; `--generate <target>` for new tests; `--thin [target]` for
-  safely removing slow or redundant tests; assess when unsure.
+  an easier-to-maintain, faster suite; assess when unsure.
 - Use `--staged` before commits to catch issues or generate missing tests.
 - Use `--all` periodically for comprehensive review or thinning.
 - Sub-agents parallelize large reviews/generations.
