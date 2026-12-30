@@ -1,13 +1,65 @@
 # Testing Principles — Code Examples
 
-Code examples for each of the 8 testing principles. All examples use JavaScript/Jest syntax. Translate idioms to the detected framework using the terminology mapping in `framework-mapping.md`.
+Code examples for the testing principles. All examples use JavaScript/Jest syntax. Translate idioms to the detected framework using the terminology mapping in `framework-mapping.md`.
 
 ---
 
-### 1. Test Behavior, Not Implementation
+### 1. Test at the Lowest Level That Exposes the Behavior
 
 ```javascript
-// BAD: Breaks on any refactor
+// BAD: Spins up the HTTP server for every discount edge case
+test('POST /checkout rejects negative quantity', async () => { /* full server */ });
+test('POST /checkout caps discount at 50%', async () => { /* full server */ });
+test('POST /checkout rounds half-cents up', async () => { /* full server */ });
+
+// GOOD: Pure logic cases in unit tests; one success + one failure at the boundary
+test('calculateTotal caps discount at 50%', () => {
+  expect(calculateTotal(100, { discountPercent: 80 })).toBe(50);
+});
+test('POST /checkout returns 200 for valid order', async () => { /* integration */ });
+test('POST /checkout returns 400 for invalid order', async () => { /* integration */ });
+```
+
+---
+
+### 2. Keep Unit Tests Small and Fast
+
+```javascript
+// BAD: Unit test spawns a subprocess, writes to disk, and sleeps
+test('parses config', async () => {
+  fs.writeFileSync('/tmp/cfg.json', '{"port":8080}');
+  const out = execFileSync('my-cli', ['--config', '/tmp/cfg.json']);
+  await new Promise(r => setTimeout(r, 100));
+  expect(out.toString()).toContain('8080');
+});
+
+// GOOD: Logic isolated from I/O — fast, in-memory, no mocks or subprocesses
+test('parseConfig reads port from JSON text', () => {
+  expect(parseConfig('{"port":8080}')).toEqual({ port: 8080 });
+});
+```
+
+---
+
+### 3. Cover Our Own Logic, Not Dependencies
+
+```javascript
+// BAD: Testing the language or database engine instead of our code
+test('SQLite enforces UNIQUE constraint on email', async () => { /* tests SQLite */ });
+test('Array.prototype.sort sorts numbers', () => { /* tests JS */ });
+
+// GOOD: Test our own decision at the boundary
+test('registerUser maps duplicate-email constraint error to ConflictError', async () => {
+  await expect(registerUser(repoReturningUniqueError, USER)).rejects.toThrow(ConflictError);
+});
+```
+
+---
+
+### 4. Test Behavior, Not Implementation
+
+```javascript
+// BAD: Breaks on any refactor; asserts internal call order instead of outcome
 expect(component.state.internalFlag).toBe(true);
 expect(service._privateMethod).toHaveBeenCalled();
 
@@ -18,32 +70,32 @@ expect(result.status).toBe('success');
 
 ---
 
-### 2. Mock Only External Boundaries
+### 5. Mock Only External Boundaries
 
 ```javascript
-// BAD: Testing mocks, not real code
+// BAD: Heavy internal mocking — testing mocks, not real code
 jest.mock('./database');
 jest.mock('./auth');
 jest.mock('./validator');
 jest.mock('./logger');
-// What's actually being tested?
 
-// GOOD: Mock only external boundaries
+// GOOD: Isolate logic so unit tests need no mocks; mock only external boundaries when needed
 jest.mock('./externalPaymentApi');
 ```
 
 ---
 
-### 3. Meaningful Assertions
+### 6. Meaningful Assertions
 
 ```javascript
-// BAD: Test always passes
+// BAD: Test always passes, or only asserts a vague absence
 test('user login', async () => {
   await loginUser('test@example.com');
-  // No expect() - what are we testing?
+  // No expect() — proves nothing
 });
+expect(button).not.toHaveTextContent('Administrator'); // Passes for almost any wrong output
 
-// GOOD: Verify outcomes
+// GOOD: Verify specific positive outcomes
 test('user login', async () => {
   const result = await loginUser('test@example.com');
   expect(result.token).toBeDefined();
@@ -53,21 +105,21 @@ test('user login', async () => {
 
 ---
 
-### 4. No Brittle Timing
+### 7. No Brittle Timing
 
 ```javascript
-// BAD: Flaky - depends on timing
+// BAD: Flaky — depends on wall-clock timing
 await doAsyncThing();
 await new Promise(r => setTimeout(r, 100));
 expect(result).toBe('done');
 
-// GOOD: Wait for actual condition
+// GOOD: Wait for the actual condition
 await waitFor(() => expect(result).toBe('done'));
 ```
 
 ---
 
-### 5. Independent Tests
+### 8. Independent Tests
 
 ```javascript
 // BAD: Tests depend on execution order
@@ -82,60 +134,94 @@ test('second', () => { const state = setup(); expect(state.value).toBe(1); });
 
 ---
 
-### 6. Cover Edge Cases
+### 9. Test Only Edge Cases the Code Treats Differently
 
-No code example — principle is expressed as a checklist:
+```javascript
+// BAD: Blanket checklist of edge cases when the function only branches on empty input
+test('formats unicode emoji', () => { /* code does not branch on unicode */ });
+test('handles MAX_SAFE_INTEGER', () => { /* input is a string */ });
 
-- Empty inputs
-- Null/undefined
-- Boundary values (0, -1, MAX_INT)
-- Error conditions
-- Concurrent access
-- Unicode/special characters
+// GOOD: Target the cases the code actually handles differently
+test('normalizeSlug returns fallback when input is empty', () => {
+  expect(normalizeSlug('')).toBe('untitled');
+});
+test('normalizeSlug collapses repeated hyphens', () => {
+  expect(normalizeSlug('a---b')).toBe('a-b');
+});
+```
 
 ---
 
-### 7. Focused Tests
+### 10. Combine Duplicates Within Clear Bounds
 
 ```javascript
-// BAD: Tests too much, hard to debug failures
-test('user flow', async () => {
-  // 50 lines testing signup, login, profile, settings, logout
+// BAD: Multi-behavior test ("and" in name) or branching inside a parameterized test
+test('signup creates user and sends welcome email', async () => { /* two behaviors */ });
+
+test.each([
+  ['valid', 'a@b.com', false],
+  ['invalid', 'bad', true],
+])('%s email', (_name, email, shouldThrow) => {
+  if (shouldThrow) {
+    expect(() => parseEmail(email)).toThrow();
+  } else {
+    expect(parseEmail(email)).toBe(email);
+  }
 });
 
-// GOOD: One concern per test
-test('signup creates user', ...);
-test('login sets session', ...);
+// GOOD: Same call, setup, and assertion → named parameterized cases; different assertion → separate test
+test.each([
+  ['lowercase', 'user@example.com', 'user@example.com'],
+  ['uppercase trimmed', '  USER@Example.com ', 'user@example.com'],
+])('normalizeEmail handles %s', (_name, input, expected) => {
+  expect(normalizeEmail(input)).toBe(expected);
+});
+
+test('normalizeEmail rejects missing @', () => {
+  expect(() => normalizeEmail('not-an-email')).toThrow(InvalidEmailError);
+});
 ```
 
 ---
 
-### 8. Named Constants Over Magic Values
+### 11. Avoid Low-Signal Patterns
 
 ```javascript
-// BAD: What is 42? Why 'abc123'?
-expect(calculate(42)).toBe(84);
-expect(validate('abc123')).toBe(true);
+// BAD: Computes expected value using the code under test
+expect(formatPrice(100)).toBe(formatPrice(100));
+expect(total(items)).toBe(items.reduce(priceReducer, 0)); // same logic as production
 
-// GOOD: Named constants explain intent
-const VALID_USER_ID = 'user_12345';
-const DOUBLED_VALUE = INPUT * 2;
-```
-
----
-
-### 9. No Constant-Restating Tests
-
-```javascript
-// BAD: Restates the source; fails on every intentional change, catches no bug
+// BAD: Restates a constant
 test('max retries is 3', () => {
   expect(MAX_RETRIES).toBe(3);
 });
 
-// GOOD: Tests the behaviour the constant drives
+// BAD: Compares entire rendered output in every test
+test('shows discount badge', () => {
+  expect(renderReceipt(order)).toMatchSnapshot(); // breaks on unrelated header edits
+});
+
+// GOOD: Named constants, concrete expected values, test behavior driven by constants, narrow assertions
+const MAX_RETRY_ERROR = new Error('down');
+
 test('gives up after the last retry', async () => {
-  const send = jest.fn().mockRejectedValue(new Error('down'));
+  const send = jest.fn().mockRejectedValue(MAX_RETRY_ERROR);
   await expect(sendWithRetry(send)).rejects.toThrow('down');
   expect(send).toHaveBeenCalledTimes(MAX_RETRIES + 1);
 });
+
+test('shows discount badge when discount applies', () => {
+  expect(renderReceipt(discountedOrder)).toContain('20% off');
+});
+```
+
+---
+
+### 12. Measure First
+
+```bash
+# Run with the runner's timing flag before deciding what to optimize or thin
+pytest --durations=20
+python3 -m unittest --durations=20
+go test -v ./...
 ```
