@@ -140,7 +140,7 @@ Reconcile what comes back:
 Without a subagent tool, validate each approach in a separate pass yourself, writing its
 verdict before reading the next, and say the check was not independent.
 
-**`--debate`:** after the critics, run `second-opinion` with the brief, the surviving
+**`--debate`:** after the critics, run `second-opinion --full` with the brief, the surviving
 approaches and the critic findings — not your recommendation — and ask each advisor to
 pick one and attack the rest. Fold in objections that hold up. Where advisors disagree
 with your recommendation, report the disagreement in step 4 rather than smoothing it
@@ -234,7 +234,7 @@ step 2.
 ### Example 4: a high-stakes call
 
 User says: "approaches --debate for moving auth from server sessions to JWTs"
-Actions: as Example 1, then `second-opinion` on the survivors. One advisor argues for
+Actions: as Example 1, then `second-opinion --full` on the survivors. One advisor argues for
 keeping sessions behind a token-exchange edge; the critics had not covered revocation.
 Result: the presentation records that disagreement next to the recommendation.
 

@@ -148,8 +148,7 @@ Create a TodoWrite item per step.
 ### Step 6 — Write the review
 - Run `date +%F` to get today's date. Write the review to
   `docs/product/<date>-review.md` using the Output Format below.
-- If `--multi`, call `second-opinion --quick` (which queries every advisor it has
-  configured, in parallel) with a summary of the findings and append a short
+- If `--multi`, call `second-opinion --quick` (which picks the advisors) with a summary of the findings and append a short
   "Second opinion" section (agreements / dissent / additions), attributing points
   to each advisor that responded by name.
 - Give the user an inline summary: the headline finding, the top 3 prioritized

@@ -85,7 +85,7 @@ Launch ALL of these simultaneously using the Task tool:
 | **Debug** | `debug-log` | Add logging to trace the actual execution path |
 | **History** | `review-history` | Git blame, recent changes, past issue logs |
 | **Library Source** | Read library code | Undocumented behavior, actual implementation |
-| **Opinion 1** | `second-opinion` | Fresh perspective on the problem |
+| **Opinion 1** | `second-opinion --full` | Fresh perspective on the problem |
 
 For detailed agent prompt templates, see `references/templates.md`.
 
@@ -106,7 +106,7 @@ It returns a root-cause theory with corroborating evidence from multiple sources
 
 ### Phase 4: Validate Theory
 
-Run `second-opinion` with your synthesis and proposed fix. Check for blind spots.
+Run `second-opinion --full` with your synthesis and proposed fix. Check for blind spots.
 
 ### Phase 5: Present to User
 
@@ -145,7 +145,7 @@ History agent pinpoints a dependency bump that changed default concurrency behav
 ## Troubleshooting
 
 ### Parallel investigation agents do not converge on root cause
-**Solution:** Run `second-opinion` with a consolidated summary of all agent findings and the conflicting theories. If agents still disagree, prioritize the evidence from the debug-log agent (actual runtime behavior) over static analysis, and test the most likely theory first.
+**Solution:** Run `second-opinion --full` with a consolidated summary of all agent findings and the conflicting theories. If agents still disagree, prioritize the evidence from the debug-log agent (actual runtime behavior) over static analysis, and test the most likely theory first.
 
 ### Root cause is in a third-party dependency
 **Solution:** Pin the dependency to the last known working version as an immediate fix, then file an issue upstream with reproduction steps. If a patch is needed sooner, fork the dependency or apply a local patch using `patch-package` (JS) or the equivalent for your ecosystem.

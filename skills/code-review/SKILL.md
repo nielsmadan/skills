@@ -1,7 +1,7 @@
 ---
 name: code-review
 description: Clean up comments and mechanical loose ends, then review code with comprehensive and quick modes. Use when reviewing code changes, PRs, or specific files for quality, bugs, and best practices; `--readonly` reviews someone else's PR without changing anything and drafts feedback for its author.
-argument-hint: '[target] [--quick] [--correctness] [--logic] [--architecture] [--security] [--performance] [--history] [--test] [--interface] [--clean-code] [--functional] [--consistency] [--defensive] [--typescript] [--project] [--library-use] [--staged] [--unpushed] [--all] [--changed] [--multi] [--re] [--fix] [--readonly]'
+argument-hint: '[target] [--quick] [--correctness] [--logic] [--architecture] [--security] [--performance] [--history] [--test] [--interface] [--clean-code] [--functional] [--consistency] [--defensive] [--typescript] [--project] [--library-use] [--staged] [--unpushed] [--all] [--changed] [--multi] [--light | --full] [--re] [--fix] [--readonly]'
 effort: high
 ---
 
@@ -64,6 +64,7 @@ Flag parsing, scope resolution, and the preflight cleanup (Steps 1–3b.6) need 
 /code-review --multi                  # All aspects + external advisors
 /code-review --multi --architecture   # Architecture only + external advisors
 /code-review --all --multi            # Whole repo + external opinions
+/code-review --multi --full           # Set the external advisor tier (--light or --full)
 /code-review --re                     # Review, then re-review only what the fixes changed
 /code-review --fix                    # Review, then fix everything without asking
 /code-review 123 --readonly           # Review someone else's PR without changing any file; drafts comments for the author
@@ -123,7 +124,7 @@ Further aspects are **conditional add-ons** — in the default (no-aspect-flag) 
 - In comprehensive mode, no aspect flags → run all 10 core agents, **plus** any detected language and project-shape reviews, the project review, and the library-use review if present.
 - One or more aspect flags → run only those agents, skip the rest. The conditional add-ons run only if `--typescript` / `--cli` / `--react` / `--swiftui` / `--project` / `--library-use` (or another `--<language>`) is among the flags.
 - `--quick` is a complete preset and cannot be combined with aspect flags.
-- `--multi` composes with any aspect selection.
+- `--multi` composes with any aspect selection. `--light` and `--full` set its advisor tier and need it.
 - The non-flag portion of `$ARGUMENTS` is the review target (e.g. `src/auth/`).
 
 Agents 8–10 are the plug-and-play extension layer (add a language by creating a `review-<language>` skill; add a shape by creating one like `review-cli`; a project adds its own `review-project`). Details in `references/agents.md`.
@@ -171,13 +172,15 @@ Search for and identify all files related to "$ARGUMENTS". Use Glob and Grep to 
 
 If the removed `--comments` aspect flag is passed, abort with `Comment cleanup now runs automatically before every code review. Use review-comments directly for a standalone comment report.`
 
-Strip aspect flags (`--correctness`, `--logic`, `--architecture`, `--security`, `--performance`, `--history`, `--test`, `--interface`, `--clean-code`, `--functional`, `--consistency`, `--defensive`, `--typescript`, `--project`, `--library-use`), scope flags (`--staged`, `--unpushed`, `--all`, `--changed`), `--quick`, `--multi`, `--re`, `--fix`, and `--readonly` from `$ARGUMENTS`. The remainder is the review target.
+Strip aspect flags (`--correctness`, `--logic`, `--architecture`, `--security`, `--performance`, `--history`, `--test`, `--interface`, `--clean-code`, `--functional`, `--consistency`, `--defensive`, `--typescript`, `--project`, `--library-use`), scope flags (`--staged`, `--unpushed`, `--all`, `--changed`), `--quick`, `--multi`, `--light`, `--full`, `--re`, `--fix`, and `--readonly` from `$ARGUMENTS`. The remainder is the review target.
 
 If `--readonly` appears with `--re`, abort with `--readonly never fixes, so there is nothing to re-review; drop --re.`
 
 If `--readonly` appears with `--fix`, abort with `--readonly never fixes; drop --fix.`
 
 If `--quick` appears with any aspect flag or with `--multi`, abort with `--quick is a complete review preset; remove the aspect flags or --multi.` It may compose with a target, one scope flag, and `--re`.
+
+If `--light` or `--full` appears without `--multi`, abort with `--light and --full set the external advisor tier and only work with --multi.`
 
 In comprehensive mode, if any aspect flags are present, launch ONLY the corresponding agents (including the conditional add-ons only when a `--<language>`/`--cli`/`--react`/`--swiftui`/`--project`/`--library-use` flag is passed). Otherwise launch all 10 core agents plus whatever Step 3b.5 detects. In quick mode, follow the single-reviewer branch in Step 3c.
 
@@ -327,7 +330,7 @@ Inline agents (no delegation) work directly against the file list computed in st
 
 If `--multi` flag is present in $ARGUMENTS, also get external opinions:
 
-Invoke `second-opinion --quick` in the lead session using the harness's skill mechanism or by reading and following its `SKILL.md`. It queries every configured external advisor in parallel. Phrase the prompt according to the resolved scope from step 3b:
+Invoke `second-opinion --quick` in the lead session using the harness's skill mechanism or by reading and following its `SKILL.md`. Add `--light` or `--full` if the user gave one; otherwise it picks the advisors itself. Phrase the prompt according to the resolved scope from step 3b:
 
 - `staged` → "Review the staged changes (`git diff --cached`) in this repository."
 - `unpushed` → "Review the changes since the upstream merge base (`git diff '@{u}...HEAD'`) in this repository."
@@ -495,7 +498,7 @@ Runs the preflight cleanup and all 10 agents against every file in the repo (`gi
 **Cross-model consensus review:**
 > /code-review --multi
 
-Runs the same 10 review agents plus external reviews from every advisor `second-opinion` has configured, after the preflight cleanup. The output includes a cross-model agreement section highlighting issues where the internal agents and external advisors converge, giving higher confidence to consensus findings. `--multi` composes with aspect and scope flags, e.g. `/code-review --multi --architecture` or `/code-review --all --multi`.
+Runs the same 10 review agents plus external reviews from the advisors `second-opinion` picks for the change, after the preflight cleanup. The output includes a cross-model agreement section highlighting issues where the internal agents and external advisors converge, giving higher confidence to consensus findings. `--multi` composes with aspect and scope flags, e.g. `/code-review --multi --architecture` or `/code-review --all --multi`.
 
 **Review, fix, then re-review automatically:**
 > /code-review --re

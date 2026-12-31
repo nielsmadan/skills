@@ -61,7 +61,7 @@ Return findings about how the library actually works vs how we're using it.
 ### Second Opinion Agent
 
 ```
-second-opinion
+second-opinion --full
 
 Problem: {description}
 Tried: {list of attempted fixes}
