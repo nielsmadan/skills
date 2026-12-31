@@ -75,7 +75,9 @@ approving the whole batch as proposed or giving per-task decisions). End the tur
 ### 4. Record and apply only agreed dispositions
 
 Never edit a task without explicit assent. If the user's reply is silent, ambiguous, or skips
-a task, leave that task untouched and note it.
+a task, leave that task untouched and carry its open question forward (step 6). If the reply
+only asks about the visible batch, answer it and keep the same batch open. If it leaves tasks
+undecided ("not sure about 3"), go on to step 6. A request to stop ends the session (step 6).
 
 Always update tasks through `cadet`, never by editing task files directly. When updating a
 task's body, use `cadet edit --project <id> <key> --append-body-file <file>` to append a
@@ -113,23 +115,42 @@ For each task with an explicit decision:
      `intake` saves the revised task: if the user explicitly says the completed specification
      is ready, record that dated decision on the existing task and apply the local
      ready/start procedure; if the approved definition is only noted, leave the task in its
-     current state.
+     current state. Then go on with the remaining decisions and step 6.
 
 ### 5. Respect session authority and hand off
 
 Follow local rules for who may start work:
 
 - **Review-only or side session:** record the dated decisions and apply only the task updates
-  your rules allow, then send **one handoff message** to the authorized lead naming the
-  affected task keys. Do not start the work yourself.
+  your rules allow. When the session ends (step 6), send **one handoff message** to the
+  authorized lead naming all affected task keys. Do not start the work yourself.
 - **Authorized lead:** once decisions are recorded and tasks are marked ready under local
-  rules, start approved work according to local rules.
+  rules, start approved work according to local rules, without holding up the next batch.
 
-### 6. Summarize and continue
+### 6. Report and show the next batch
 
-Report each affected task (key, disposition applied, new state), any tasks left untouched due
-to ambiguity or omission, and whether a handoff message was sent. Offer the next batch of
-five if more undecided tasks remain.
+Once the agreed dispositions are handled, including any `intake` for a **define**, do both in
+the same reply:
+
+1. **Report briefly:** each affected key with its disposition and new state, plus anything that
+   could not be applied.
+2. **Present the next batch:** repeat steps 1–3 for the tasks not yet settled in this session.
+   Show tasks carried forward by key, with the open question and your recommendation. They
+   count toward the batch size. While new tasks remain, include at least one; queue the
+   open questions that do not fit for later batches and say how many wait. Show queued
+   questions before repeating ones already shown again. End the turn and wait for decisions on
+   this batch.
+
+A task is settled once the user has explicitly decided it, including a **define** that ended
+only noted or a decision to leave the task as it is. Do not propose it again in this session.
+
+Do not ask whether to continue. Showing a batch authorizes nothing in it: earlier assent never
+covers a later batch.
+
+Finish when the user asks to stop or no undecided tasks remain. Apply any decisions given in
+that last reply first; a stop still holds after `intake` returns. Then summarize the session:
+every affected task (key, disposition, new state) and every task left open with its question.
+In a review-only session with affected tasks, send the handoff message now and say so.
 
 ## Examples
 
@@ -139,18 +160,27 @@ The project has 12 open undecided tasks. Present the top 5 with recommendations 
 one `close` as already shipped, one `merge as duplicate`, one `define`). The user replies
 "approve all 5 as proposed". Record the exact dated quote on each, carry evidence onto the
 surviving task before closing the duplicate, move the two `build` tasks per local rules,
-close the shipped one, and run `intake` on the `define` task key.
+close the shipped one, and run `intake` on the `define` task key. When `intake` has saved it,
+report the five results briefly and present the next 5 tasks in the same reply.
 
 ### Ambiguous or partial reply
 
 The user replies "looks good on 1 and 2, not sure about the rest". Apply only 1 and 2 with
-the dated quote. Leave 3, 4, and 5 untouched and ask how they want to handle them.
+the dated quote and leave 3, 4, and 5 untouched. In the same reply, report 1 and 2 and present
+the next batch of five: 3, 4, and 5 by key with their open questions, and two new tasks.
+
+### Stop or last batch
+
+The user replies "close 1, then stop". Close 1 with the dated quote, leave the rest untouched,
+and give the session summary instead of another batch. Do the same once the last undecided task
+is settled.
 
 ### Review-only session handoff
 
-A side session reviews five tasks with the user, records the exact dated words and agreed
-dispositions in Cadet, and sends one message to the permanent lead listing the updated task
-keys. The side session does not start implementation.
+A side session reviews two batches with the user and records the exact dated words and agreed
+dispositions in Cadet after each. When the user stops, it sends one message to the authorized
+lead listing the updated task keys from both batches. The side session does not start
+implementation.
 
 ## Troubleshooting
 
