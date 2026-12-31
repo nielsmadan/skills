@@ -72,6 +72,7 @@ Operate on the file list from step 3b.
 Invoke `test --review` with the scope-translated arguments.
 - Mutation-test only in a disposable copy and within the experiment budget (see Rules for every agent), never in the shared checkout
 - Check for missing edge cases and coverage gaps
+- For each new test and each new parameter row, ask which realistic faults in this project's code it would catch. Flag it for removal before merge only when it adds no fault coverage: there is no such fault, as with a test of a dependency or a copied constant that is not itself a contract, or other tests already catch every one of them. Name those tests, and of two new duplicates keep the one at the lowest level. Reading the code usually settles this
 - Identify brittle or flaky test patterns
 - Flag over-mocking and testing implementation instead of behavior
 - Ensure tests have meaningful assertions

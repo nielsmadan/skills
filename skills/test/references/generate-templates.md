@@ -75,7 +75,8 @@ describe('{EntryPoint}', () => {
 - [ ] Tests are independent (no shared mutable state or order dependence)
 - [ ] Edge cases tested match the cases the code actually treats differently
 - [ ] Each test checks one behavior; no "and" in test names; parameterized cases share call/setup/assertion, have no `if`/`switch` in the test body, and name/report each case separately (check above ~15 cases as a guide)
-- [ ] No constant-restating tests (`expect(MAX_RETRIES).toBe(3)` — flag for removal or replacement)
+- [ ] Every new test and new parameter row catches a realistic fault in our own code that no other test catches; name the fault, and flag for removal before merge any that has none
+- [ ] No constant-restating tests (`expect(MAX_RETRIES).toBe(3)` — flag for removal or replacement, unless the literal is itself a contract no other test checks)
 - [ ] No expected values computed with the code under test
 - [ ] No non-interacting option-combination matrices
 - [ ] No repeated whole-output comparisons across many tests (one is enough; the rest check their own part)

@@ -1,6 +1,6 @@
 ---
 name: test
-description: "Assess test state and run the right action (default, no args): run the suite, then find failures, coverage gaps, quality issues, and slow, redundant, or valueless tests and route into fix, generate, review, or thin. Explicit modes: review (--review, check test quality), generate (--generate TARGET, create lean tests), thin (--thin [TARGET], make the suite easier to maintain and faster by safely removing valueless or redundant tests). Scope: --staged, --unpushed, --changed, --all, or context-based. Use when unsure what the tests need, or for test quality, creation, or thinning."
+description: "Assess test state and run the right action (default, no args): run the suite, then find failures, coverage gaps, quality issues, and slow, redundant, or valueless tests and route into fix, generate, review, or thin. Explicit modes: review (--review, check test quality), generate (--generate TARGET, create lean tests), thin (--thin [TARGET], rework an area into small unit tests plus a few boundary tests, and safely remove valueless or redundant tests). Scope: --staged, --unpushed, --changed, --all, or context-based. Use when unsure what the tests need, or for test quality, creation, or thinning."
 argument-hint: "[ (no args = assess) | --review | --generate <target> | --thin [target]] [--staged | --unpushed | --changed | --all]"
 effort: high
 ---
@@ -9,7 +9,7 @@ effort: high
 
 # Test
 
-Assess, review, generate, and safely thin tests following consistent principles.
+Assess, review, generate, and thin tests following consistent principles.
 
 ## Review grading
 
@@ -57,7 +57,7 @@ principles* — and differ in what they do with the result:
 | **(no args) — assess** | Run the suite, survey failures / gaps / quality / bloat, propose & run an action plan | No → plan, then runs your picks | whole suite + code surface |
 | `--review [target]` | Check test quality against the principles | No → findings | context (or `<target>`) |
 | `--generate <target>` | Create lean tests for behavior that lacks them | Yes — new/extended test files | the target |
-| `--thin [target]` | Cut upkeep and run time: find valueless, redundant, and slow tests, and show which can go safely | No → report, then removes only approved, justified tests | whole suite (or `<target>`) |
+| `--thin [target]` | Cut upkeep and run time, one area at a time: move logic checks into small unit tests, keep a few boundary tests, shorten waits, and remove what is valueless or proven redundant | No → report, then makes only the approved changes | whole suite (or `<target>`) |
 
 **Assess is the default** — it's what a bare `/test` runs (see "Which mode runs"
 above). It runs the suite, classifies what's required, and routes into the modes
@@ -77,7 +77,7 @@ below. The explicit modes are opt-in via their flag.
 /test --generate --staged          # Generate tests for staged code changes
 /test --generate --unpushed        # Generate tests for code changed across unpushed commits
 /test --generate --changed         # Generate tests for unstaged code changes
-/test --thin                       # Measure suite, find valueless/redundant/slow tests, show what can go safely
+/test --thin                       # Measure suite, pick one area, propose what to move down, speed up, repair, or remove
 /test --thin <target>              # Thin a specific test file, directory, or module
 /test --thin --staged              # Thin test files touched by staged changes
 /test --thin --unpushed            # Thin test files changed across unpushed commits
@@ -87,7 +87,7 @@ below. The explicit modes are opt-in via their flag.
 
 ## Testing Principles
 
-Assess, review, generate, and thin modes all follow these principles. Review checks conformance; generate applies them; thin uses them to spot bloat and cross-level overlap.
+Assess, review, generate, and thin modes all follow these principles. Review checks conformance; generate applies them; thin uses them to decide what to move to a lower level, keep, or remove.
 
 The numerical guides below (about 90% unit coverage on new/changed logic, about 15 cases in a parameterized test, and about one success and one failure per entry point for integration tests) are **optional judgment aids only**. Do not enforce hard limits on suite duration or test count, and never fail a check or review solely on those numbers.
 
@@ -143,7 +143,7 @@ One test checks one behavior.
 ### 11. Avoid Low-Signal Patterns
 
 - **Named constants over magic values:** Use named constants for test inputs and expected values so intent is clear, and never compute the expected value with the code under test.
-- **No constant-restating tests:** A test that only asserts a constant, config value, or enum member equals its literal (`expect(MAX_RETRIES).toBe(3)`) duplicates the source and catches no bug. Generate never writes one; review flags each for removal or replacement with a test of the behavior the value drives.
+- **No constant-restating tests:** A test that only asserts a constant, config value, or enum member equals its literal (`expect(MAX_RETRIES).toBe(3)`) duplicates the source and catches no bug. Generate never writes one; review flags each for removal or replacement with a test of the behavior the value drives. The exception is a literal that is itself a contract, such as a stored format or documented help text, when no other test checks it.
 - **No Cartesian option matrices:** Do not test every combination of options — test only combinations that affect each other.
 - **No repeated whole-output comparisons:** Do not compare entire rendered outputs (full snapshots, full blobs, full stdout) across many tests — one test is enough, and the rest check only their own part.
 
@@ -199,7 +199,8 @@ generates, rewrites, or removes tests without your go-ahead — the plan comes f
      order-dependence, implementation-coupling, low-signal patterns).
    - **Valueless, redundant, or slow tests → Thin.** Tests that protect none of
      our behavior (even fast ones), likely duplicates, checks repeated on two
-     levels, unnecessary waits or process starts, and the slowest tests.
+     levels, logic tested through processes or I/O, unnecessary waits or process
+     starts, and the slowest tests.
 
 3. **Report state + action plan.** One categorized, sequentially-numbered list:
    ```markdown
@@ -216,7 +217,7 @@ generates, rewrites, or removes tests without your go-ahead — the plan comes f
    3. {test_file} — {smell}
 
    ### Thin (valueless / redundant / slow candidates)
-   4. {test_file}:{test} — {no useful assertion, overlap, wait, or duration}
+   4. {test_file}:{test} — {no useful assertion, overlap, level too high, wait, or duration}
 
    ### Healthy
    - {what's already solid — so the user knows it was checked}
@@ -421,88 +422,146 @@ Generating tests following these patterns...
 
 ## Thin Mode (`--thin`)
 
-Make the suite easier to maintain and, where possible, faster. Every test has to be read, updated, and checked, so one that protects nothing we care about can go even when that saves no time. A test that protects behavior goes only when another test demonstrably protects the same behavior.
+Rework an area so that small unit tests cover its logic and a few tests above show that the parts work together. The suite gets easier to maintain and, where possible, faster. Every test has to be read, updated, and checked, so one that protects nothing we care about can go even when that saves no time. A test that protects behavior goes only when other tests demonstrably protect the same behavior.
 
 ### Scope
 
 | Flag | Scope | Method |
 |------|-------|--------|
-| (none) / `--all` | Entire test suite | Measure and inspect all test files |
+| (none) / `--all` | Entire test suite | Measure all test files, then work through them area by area |
 | `<target>` | Specific test file, directory, or module | Measure and inspect tests in `<target>` |
 | `--staged` | Staged test files | `git diff --cached --name-only -- '*test*' '*spec*'` |
 | `--unpushed` | Test files changed across unpushed commits | `git diff --name-only '@{u}...HEAD' -- '*test*' '*spec*'` |
 | `--changed` | Unstaged test files | `git diff --name-only -- '*test*' '*spec*'` |
 
+Work on **one coherent area at a time**: a module, command, or feature with the tests that exercise it. In a wider scope, start with the area that costs the most time or upkeep, report it, and list the areas that remain.
+
+### Who Does What
+
+Give each part to the least capable model that does it well, on whichever provider is available:
+
+| Tier | Work |
+|------|------|
+| **low** | List the tests with their level, collect timings, find copied constants and tests of dependencies |
+| **mid** | Separate logic from I/O, write the unit tests, run the fault probes |
+| **high** | Decide what to keep, move, repair, or remove; check critical behavior; look for lost coverage |
+
+Use the harness's own model for each tier. Give a worker one bounded part, the files it may change, and what to return; it does not delegate further. When no sub-agents are available, do the parts yourself in the same order, except the independent reading in step 4: without a reader or reviewer, candidates stay under Awaiting Proof. Only **high** decides whether a test is kept, moved, repaired, or removed; **low** hands it facts and candidates, **mid** hands it reworked code, tests, and probe results. Record the model that did each part, and its token usage where the harness reports it, so that runs can be compared.
+
 ### Workflow
 
-1. **Measure a green baseline and list candidates.**
-   - Check that running the scoped suite is feasible and safe (no unintended writes to real services or missing required deps). If not, say so and stop after a static candidate list without proposing removals.
+1. **Measure a green baseline and list the tests** (low).
+   - Check that running the scoped suite is feasible and safe (no unintended writes to real services or missing required deps). If not, say so and stop after a static candidate list without proposing changes.
    - Run the scoped suite with the project's own runner and its timing output (see `references/framework-mapping.md`). Record the exact command, scope, test count, runtime, and coverage from the project's coverage command (or that none is configured). Repeat the run when you will compare times; a difference smaller than the spread between runs is not a saving.
    - **Require a green baseline:** if any test in scope fails, stop and fix it first.
-   - Read the tests, fast ones included, and list **candidates**:
+   - Read the tests, fast ones included. Give each its level (unit, integration, end-to-end) and the behavior it checks, and list **candidates**:
+     - **Logic tested above its level:** a decision checked through a process, disk, network, or rendered screen,
      - **No apparent value:** restates a constant, tests only a dependency or the language, asserts internal calls although the result could be checked, or has no assertion that a fault in our code could fail,
      - **Likely duplicates** and **cross-level overlap** with lower-level tests,
+     - **Assertions that may pass for the wrong reason,** for example because the fixture, a path, or a test name already contains the text they look for,
      - **Slowest tests, process starts, and heavy I/O.**
-   - List **unnecessary waiting** (sleeps, polling intervals, timeouts that always run out) separately from work. Fixing a wait keeps the test and often saves more time than removals do.
-   - Take a small batch, starting with tests of no apparent value, which are cheap to judge. For a test that protects behavior, keep it if the proof would cost more than the upkeep and time it saves; never shorten the proof. There is no minimum time saving for a removal, and no target for suite duration or test count.
+   - When run time is the aim, look at **waits first** (sleeps, polling intervals, timeouts that always run out), then at **oversized fixtures**. Fixing either keeps the test and often saves more time than removals do. Count upkeep saved separately from time saved.
+   - Where the tools support it, coverage per test points to tests that run the same lines. That finds candidates; it never proves a duplicate.
 
-2. **Choose a route for each candidate.**
-   - Check provenance first: `git log -L` / `git log -S`, commit messages, issues, and test names or comments. If it is unclear, for example because history was squashed, record that and keep the test if it may guard a fixed bug.
-   - **No value:** go through the test assertion by assertion and say why losing each one loses no meaningful behavior of this project. That reasoning is the evidence; no retained test or fault is needed. If any assertion matters or is in doubt, use the next route or keep the test.
-   - **Protects behavior:** prove in step 3 that every meaningful assertion survives elsewhere.
-   - **Fixed bug (overrides No value):** keep the test, or move it to a lower level once step 3 shows the new test catches the same bug.
+2. **Decide what happens to each behavior** (high).
+   - List the behaviors of the area that have to be tested, from the code and its contract rather than from the existing tests. For each, name the lowest level that can expose a fault in it.
+   - **Move down:** logic goes into unit tests. Where it is tangled with I/O, plan a function that takes its inputs and returns its decision, and leave the I/O in a thin caller. Do not replace internal modules with mocks to get there; stand-ins are for external boundaries.
+   - **Keep above:** a few tests of the real wiring, about one success and one failure per entry point as a guide, and whatever only the real boundary can show.
+   - Take a small batch. For a test that protects behavior, keep it if the proof would cost more than the upkeep and time it saves; never shorten the proof. There is no minimum time saving for a removal, and no target for suite duration or test count.
+   - Check the provenance of each test that may go or move: `git log -L` / `git log -S`, commit messages, issues, and test names or comments. If it is unclear, for example because history was squashed, record that and keep the test if it may guard a fixed bug. Then choose its route:
+     - **No value:** go through the test assertion by assertion and say why losing each one loses no meaningful behavior of this project. That reasoning is the evidence; no retained test or fault is needed. If any assertion matters or is in doubt, use the next route or keep the test. A test that mixes empty assertions with a meaningful one is not without value.
+     - **Protects behavior:** prove in step 4 that every meaningful assertion survives elsewhere.
+     - **Fixed bug (overrides No value):** keep the test, or move it to a lower level once step 4 shows the new test catches the same bug.
+     - **Broken assertion:** an assertion that cannot catch the fault it is meant for gets repaired, not removed. Show the fault it misses, and the check that will prove the repair: green on correct code, red on that fault.
+   - A literal or table check has value when it is the only check of a meaningful contract, such as help text users rely on or a stored format. Use the **Protects behavior** route if another test covers that contract. Likewise, a test of a guarantee keeps its value when the current implementation happens to satisfy it, such as order independence while the data sits in an ordered map.
    - **When in doubt, keep it.** Passing history and equal coverage percentages are context, never proof.
 
-3. **Prove that protected behavior survives, in a disposable copy.**
-   - Work in an isolated copy (e.g. `git worktree add --detach <scratch dir> HEAD`, plus uncommitted changes) and remove it afterwards. Confirm the tests load the code **from that copy**, e.g. by printing the module's `__file__` in Python: an editable install or stale build can silently test the original.
-   - List each meaningful assertion of each candidate, separately for every parameter value, with the path, key, view, or state it exercises.
-   - Before proposing removals, ask one independent reader (a sub-agent, or the project's normal reviewer when none is available) which realistic faults only the candidate would catch. Give it the candidates, the retained tests, and the code, and test the faults it names. Until those faults are named and tested, report the candidate as awaiting proof, not as a proposed removal or move.
-   - For each assertion:
-     1. Run candidate and retained test without a fault; both must pass.
-     2. Introduce a fault **where the candidate looks**: that branch, key, view, or state. A fault in shared code fails many tests and does not show that the retained test covers this case.
-     3. Confirm the fault landed (`git diff` or grep).
-     4. Run both. Each must fail **at the assertion about this behavior**. A failure in import, startup, or setup proves nothing, unless that startup behavior is what the test checks.
-     5. Restore the code.
-   - A replacement or extended test may be written in the copy before approval; it needs the same proof.
-   - If the retained test passes on a realistic fault the candidate catches, keep the candidate or add the missing check to the retained test and prove it again.
+3. **Rework in a disposable copy** (mid).
+   - Work in an isolated copy (e.g. `git worktree add --detach <scratch dir> HEAD`, plus uncommitted changes) and remove it once the approved changes have landed or been declined. Confirm the tests load the code **from that copy**, e.g. by printing the module's `__file__` in Python: an editable install or stale build can silently test the original.
+   - Separate logic from I/O without changing behavior: the existing tests must stay green before any of them goes.
+   - Write the unit tests as Generate mode does. For **every new test and every new parameter row**, name the realistic fault in our code that it catches and none of the tests that will remain does. If there is none, leave it out. The tests it replaces do not count here, but keep them in the copy until step 4 has compared both.
+   - Behavior that no test covers today is a gap, not part of this rework: list it in the report for Generate mode. If a test was meant to cover it, use the **Broken assertion** route instead.
+   - When tests share setup, keep each behavior separately runnable, so that one failure does not hide another.
+   - Shorten waits and shrink fixtures as step 4 describes.
+
+4. **Prove that protected behavior survives, in the copy** (mid runs the probes; high judges them).
+   - List each meaningful assertion of each candidate, separately for every parameter value, with the path, key, view, or state it exercises **and when it looks**. A value read after the first write and the same value read after the second are two behaviors.
+   - **Ask one independent reader** (high; a sub-agent, or the project's normal reviewer when none is available) about every proposed removal and move, in both routes. It first gets the implementation, its contract or regression history, and the tests, **without your reasons**, and names the realistic faults only the candidate would catch. Only then show it your reasons. Test the faults it names. If it finds a meaningful assertion in a candidate on the **No value** route, move that candidate to the **Protects behavior** route or keep it. Until that is done, report the candidate as awaiting proof, not as a proposed removal or move.
+   - For each assertion of a test that protects behavior:
+     1. Run candidate and retained tests without a fault; all must pass.
+     2. Introduce a realistic, local fault **where and when the candidate looks**: that branch, key, view, or state, at that point in the sequence. An example is dispatching to a neighboring action. A fault in shared code fails many tests and does not show that the retained test covers this case.
+     3. Confirm that the fault landed (`git diff` or grep) and that the code still builds.
+     4. Run them all. The candidate and at least one retained test must fail **at the assertion about this behavior**. A failure in import, startup, or setup proves nothing, unless that startup behavior is what the test checks. Where a test expects an error, it also counts when the call under test returns normally or raises a different error **because of the changed behavior**; an accidental crash from the edit itself, such as an undefined name, does not.
+     5. Record the fault, the retained assertion that caught it, and the failure it printed. Restore the code.
+   - Several retained tests may carry the proof together, a different one for each fault. Each fault gets its own entry.
+   - If the retained tests pass on a realistic fault the candidate catches, keep the candidate or add the missing check to a retained test and prove it again.
+   - A replacement or extended test may be written in the copy before approval; it needs the same proof. An **extended** test must also still catch the faults it caught before.
+   - For a **smaller fixture** or a **shorter wait**, run the test at the old and the new size or duration: both must pass. Then, for each assertion the change can affect, introduce a realistic fault, confirm that it landed, and show that the test fails at that assertion at both. For a shorter wait, choose a fault that shows over time, such as a lock that gives up too early.
+   - A smaller fixture must still cross the boundaries that matter, such as a batch size. Check that exact counts and tolerances still expose the original faults: a loose limit can hide one extra call per batch once there are only two batches.
+   - To find out whether a test reads a result too early, delay the output it reads by less than the test's own timeout, for example the drawing of a screen: a test that then fails, or passes on old content, waits for the wrong thing.
    - Note behavior that only a snapshot or golden file would still cover.
 
-4. **Report and ask for approval.** Do not edit or delete tests in the working tree until the user approves. Keep the report short, using the format below.
+5. **Report and ask for approval** (high). Do not change code or tests in the working tree until the user approves. Keep the report short, using the format below.
 
-5. **Land removals in a separate PR.** Keep them apart from feature, refactor, and wait fixes. Re-run the baseline's exact commands and scope, and give before-and-after test count, test lines or fixtures removed, run time, and coverage, naming anything unavailable.
+6. **Land the approved changes** (mid applies and re-runs them; high reviews).
+   - **Pure removals** go in a separate PR, apart from feature, rework, and wait fixes.
+   - **Everything else** (reworks, moves, repairs, wait and fixture changes) goes through the project's normal code review, and through its behavior checks when program code changes. A rework carries its new unit tests and the removal of the tests they replace.
+   - Ask the final review of every change: **which behavior is no longer checked?** The reviewer looks beyond the recorded faults.
+   - Re-run the baseline's exact commands and scope, then the project's ordinary full check. Give before-and-after test count per level, test lines or fixtures removed, run time, and coverage, naming anything unavailable.
 
 ### Output Format
+
+Leave out sections that have no entries.
 
 ```markdown
 ## Test Thinning Report: {scope}
 
 **Command:** `{runner command with timing flag}`
-**Baseline:** {N} tests · {T}s runtime ({runs, spread}) · coverage {Z}% (or "no coverage command configured")
+**Baseline:** {N} tests ({u} unit / {i} integration / {e} end-to-end) · {T}s runtime ({runs, spread}) · coverage {Z}% (or "no coverage command configured")
 **Slowest:** {file}:{test} — {D}s ({what it spends the time on})
 **Proposed saving:** {n} tests · {l} test lines · {fixtures/helpers} · {time, or "no measurable time"}
+**Models:** {tier}: {model} — {part} · {tokens, or "usage not reported"}
 
-### Waits to Fix (tests stay)
-1. {file}:{test} — {what it waits for} · {D}s
+### Waits and Fixtures (tests stay)
+1. `{file}:{test}` — {wait or fixture size, before -> after} · {D}s -> {d}s
+   - {boundary, count, or time that still matters} -> both pass without a fault -> fault: {change} -> failed at `{assertion}` before and after
+
+### Move to Unit Tests
+2. `{code_file}:{function}` — {logic separated from which I/O}
+   - new `{unit_file}:{test}[{case}]` — catches {fault no remaining test catches}
+   - replaces `{file}:{test}` — {one proof line per assertion and fault, as below}
+   - stays above: `{file}:{test}` — {wiring it shows}
+
+### Repair: Assertion Cannot Fail as Intended
+3. `{file}:{test}` — `{assertion}` passes because {fixture, path, or name supplies the text}
+   - Evidence: fault at `{file}:{line}`: {change} -> test still passed
+   - Repair: {change to the test} -> expected: green on correct code, red on the same fault
 
 ### Remove: No Value
-2. `{file}:{test}` — {provenance}
+4. `{file}:{test}[{case}]` (or only `{assertion}`; the test stays) — {provenance}
    - `{assertion}` — {why losing it loses no behavior of ours}
 
 ### Remove: Behavior Protected Elsewhere
-3. `{file}:{test}[{case}]` (keep `{retained_file}:{retained_test}`) — {provenance}
-   - `{assertion}` -> fault at `{file}:{line}`: {change} -> both failed at {candidate assertion} / {retained assertion}
+5. `{file}:{test}[{case}]` (or only `{assertion}`; the test stays) — {provenance}
+   - `{assertion}` ({state and time it looks at}) -> fault at `{file}:{line}`: {change}
+     - candidate: `{assertion}` — {failure printed}
+     - retained: `{retained_file}:{test}` at `{assertion}` — {failure printed}
+   - `{next assertion or fault}` -> … (the retained test may be another one)
 
 **Checks:** code loaded from {path} · controls passed · faults confirmed landed · independent reader: {faults it named, results}
 **Left to a snapshot only:** {behavior, or "none"}
 
 ### Awaiting Proof (not yet up for approval)
-- `{file}:{test}` — {what is proven so far; faults the reviewer still has to name}
+- `{file}:{test}` — {what is proven so far; faults still to be named or tested}
 
 ### Kept
-- `{file}:{test}` — {fault only it catches, fixed bug, or what is in doubt}
+- `{file}:{test}[{case}]` — {fault only it catches, fixed bug, or what is in doubt}
+
+### Gaps Found (for `--generate`)
+- `{code_file}:{function}` — {fault that every current test misses}
 
 ### Next Step
-Approve wait fixes and removals (by number, `all`, or `none`). Removals go in their own PR with before/after figures.
+Approve by number, `all`, or `none`. Pure removals go in their own PR; everything else gets the normal code review. Areas left: {list}.
 ```
 
 ---
@@ -530,11 +589,25 @@ Reviews staged test files against the testing principles. Flags tests that mock 
 **Thin a test module:**
 > /test --thin tests/test_parser.py
 
-Measures the module and finds two candidates. `test_options_fields` only reads back the
-values it passed to a plain data class: no value, so it is proposed for removal with that
-reason although it takes no measurable time. `test_parse_units[year]` looks like a
-duplicate of `[month]`, and a fault in their shared helper fails both. A fault in the
-`year` branch fails only `[year]`, so it stays. Reports both and waits for approval.
+Measures the module and takes it as one area:
+
+- **Moved:** eight cases start the command only to check how a line is parsed. The parsing
+  becomes a function that takes text, with five unit tests that each catch a fault of their
+  own. One successful and one failing run of the command stay.
+- **Removed, no value:** `test_options_fields` only reads back the values it passed to a plain
+  data class. It takes no measurable time, but it still has to be maintained.
+- **Removed, protected elsewhere:** the row `test_marks[open_then_done]` checks two marks. Drawing
+  open tasks with the done mark fails its first assertion and `test_open_task`; drawing done
+  tasks with the open mark fails its second assertion and `test_done_task`. Together the two
+  retained tests cover the row, and the report lists each fault with the assertion that caught it.
+- **Kept:** `test_first_save_sets_time` looks like a duplicate of `test_second_save_keeps_time`,
+  and losing the timestamp altogether fails both. Losing it only on the first save fails only
+  the first test, because the other one looks after the second save.
+- **Repaired:** `test_error_names_file` looks for `config` in the output, and the temporary
+  directory is called `config`. It still passes when the message leaves the name out. The repair
+  looks for `config.toml`: green on correct code, red on that fault.
+
+Reports all five with their evidence and waits for approval.
 
 ## Troubleshooting
 
@@ -567,7 +640,7 @@ locate the slowest areas first. State the measurement limit in the report.
   propose a plan, and run the user's picks. It's the entry point when you don't
   yet know what the tests need.
 - All modes share the same principles — review checks, generate applies, thin
-  measures and, once approved, removes what protects nothing or is proven protected elsewhere, and assess triages and routes.
+  moves logic checks down and, once approved, removes what protects nothing or is proven protected elsewhere, and assess triages and routes.
 - Reach for an explicit mode when you already know the action: `--review` for a
   quality pass; `--generate <target>` for new tests; `--thin [target]` for
   an easier-to-maintain, faster suite; assess when unsure.
