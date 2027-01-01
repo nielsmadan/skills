@@ -1,6 +1,6 @@
 ---
 name: improve-agent-instructions
-description: Audit and improve the always-loaded agent instruction files (AGENTS.md, CLAUDE.md, GEMINI.md). Triggers "check/audit/update/improve/fix/revise CLAUDE.md or AGENTS.md", "project memory optimization", "trim my instruction file". Not for general docs.
+description: Audit, update, or trim agent instruction files (AGENTS.md, CLAUDE.md, GEMINI.md), from one file to a whole setup with shared and role-specific instructions. Use for project memory optimization and capturing durable session learnings.
 effort: high
 ---
 
@@ -12,6 +12,10 @@ Audit, evaluate, and improve the instruction files that load into **every** agen
 `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, and their package-level equivalents. Can also capture
 session learnings into them.
 
+For a review across instruction layers or audiences, use the
+[whole-set review](references/instruction-set-review.md) to compare what each audience receives
+and how it acts. For a single-file review, follow the steps below and consult other layers for context.
+
 **The governing idea:** this file is a permanent, per-session token cost paid by every agent
 that reads it. Keep it lightweight, spend most of its budget on **gotchas**, and push depth
 behind pointers (skills, `docs/`) that load only when relevant. Restating what the agent can
@@ -19,9 +23,10 @@ see for itself — the directory tree, the dependency list, the catalog of avail
 costs tokens in every session and buys nothing.
 
 ## Gotchas
-- In this repo, `~/.claude/` is symlinked — changes to the global instruction file here affect all projects. Warn about cross-project impact before proposing changes to a committed, shared file.
+
+- Check whether a shared or generated file has a source elsewhere. Identify the affected projects before proposing edits to their shared instructions.
 - The cross-referencing step is easy to do superficially, producing a high score that misses stale paths. Actually resolve the references.
-- **Multi-harness repos:** `AGENTS.md` is read by Codex, Pi and OpenCode; `CLAUDE.md` by Claude Code. Advice that leans on one tool's specific mechanisms doesn't belong in the shared file. Prefer `AGENTS.md` as canonical with `CLAUDE.md` a one-line `@AGENTS.md` bridge.
+- **Multi-harness repos.** Check which files and imports each harness actually loads. Keep shared rules in one place when every affected reader can reach it. Put harness-specific advice in the corresponding layer.
 
 ## Instructions
 
@@ -33,13 +38,13 @@ Find all instruction files:
 find . \( -name "AGENTS.md" -o -name "CLAUDE.md" -o -name "GEMINI.md" -o -name ".claude.local.md" \) 2>/dev/null | head -50
 ```
 
-Also check `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` for global defaults — they matter
-because **project rules that merely repeat a global rule are pure duplication**.
+Check the applicable global defaults, such as `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`.
+Treat repetition as duplication when the same readers already receive an equivalent rule before acting.
 
 | Type | Location | Purpose |
 |------|----------|---------|
-| Project root (canonical) | `./AGENTS.md` | Primary context, read by every harness |
-| Claude bridge | `./CLAUDE.md` | Ideally one line: `@AGENTS.md` (+ Claude-only overrides) |
+| Project root (canonical) | `./AGENTS.md` | Shared project context, loaded directly or through an import |
+| Claude instructions | `./CLAUDE.md` | `@AGENTS.md` can import shared context alongside Claude-specific guidance |
 | Local overrides | `./.claude.local.md` | Personal settings (gitignored) |
 | Global defaults | `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` | User-wide defaults |
 | Package-specific | `./packages/*/AGENTS.md` | Module-level context in monorepos |
@@ -101,8 +106,9 @@ Follow `references/update-guidelines.md` strictly. Auditing is **not only additi
 good audit usually proposes cuts as well as additions:
 - **Add** only genuinely useful info: gotchas, discovered commands, divergent conventions,
   cross-module knowledge, config quirks
-- **Remove** what's derivable from the repo, what the harness already injects, what repeats
-  the global file, and long procedures that belong in a skill (say where they should go)
+- **Remove** what's derivable from the repo and equivalent rules every affected reader already
+  receives before acting, including guidance injected by the harness. Show where long procedures
+  can move and how readers reach them.
 - **Surface conflicts** rather than resolving them silently: name both rules and ask which wins
 - **Leave the user's preferences alone.** House style, commit format, review policy and
   similar taste rules are exactly what this file is for — propose removing a rule only when
@@ -114,7 +120,7 @@ Use `references/templates.md` for section formatting guidance.
 
 ### Step 5: Apply Updates
 
-After user approval, apply changes with the Edit tool. Preserve existing content structure.
+After user approval, apply the edits. Preserve existing content structure.
 
 ### Alternative: Session Learnings Mode
 
@@ -130,7 +136,7 @@ If invoked at end of session or with "revise AGENTS.md" / "revise CLAUDE.md":
 
 ### User Tips to Share
 
-- Prefer `AGENTS.md` as the canonical file with `CLAUDE.md` as a `@AGENTS.md` bridge — every harness reads the former
+- `AGENTS.md` can hold common project guidance, with a `@AGENTS.md` import in `CLAUDE.md` for Claude Code
 - Use `.claude.local.md` for personal preferences (add to `.gitignore`)
 - Global defaults go in `~/.claude/CLAUDE.md` / `~/.codex/AGENTS.md`
 - Keep it lightweight — this file is part of every prompt. Depth belongs in a skill or `docs/`, referenced from here

@@ -26,8 +26,8 @@ session, so every line must earn its place: *would removing this cause a mistake
    goes stale. Put trigger wording in the skill's own `description:` instead
 3. **Long procedures** — a multi-step checklist or rule set belongs in a skill or a
    `docs/` file that loads when relevant, referenced from here in a line
-4. **Rules already stated elsewhere** — in the global instruction file, in another section,
-   or in a bundled skill. State it once, in the narrowest place that covers it
+4. **Equivalent rules every affected reader already receives** — state them once in the
+   narrowest layer that reaches those readers before they need to act
 5. **Generic best practices** — "write tests", "use good names" (universal, not project-specific)
 6. **One-off fixes** — "fixed bug in commit abc123" (won't recur)
 7. **Verbose explanations** — prefer `Auth: JWT with HS256` over a paragraph about JWT
@@ -48,7 +48,7 @@ Auditing is not only additive. Propose cutting:
 ## Validation Checklist
 
 - Each addition is project-specific and non-derivable
-- Nothing duplicates the global file, another section, or a skill
+- Each affected audience receives the shared rules and exceptions it needs
 - Depth is behind a pointer, not inline
 - Commands are tested and work; file paths are accurate
 - No new rule conflicts with an existing one
